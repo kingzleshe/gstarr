@@ -77,8 +77,8 @@ be reached or no key is configured, the worker returns a bundled fallback list.
 ```json
 {
   "items": [
-    {"id": "gemini-flash-latest", "name": "gemini-flash-latest"},
-    {"id": "gemini-2.5-flash", "name": "gemini-2.5-flash"}
+    {"id": "gemini-4-hydrogen", "name": "gemini-4-hydrogen"},
+    {"id": "gemini-3.8-flash", "name": "gemini-3.8-flash"}
   ]
 }
 ```
@@ -96,8 +96,8 @@ current stored key.
   "gemini_api_key": "",
   "gemini_api_key2": "",
   "tmdb_api_key": "",
-  "gst_model": "gemini-flash-latest",
-  "gst_fallback_model": "",
+  "gst_model": "gemini-4-hydrogen",
+  "gst_fallback_model": "gemini-3.8-flash",
   "gst_batch_size": 500,
   "gst_retry_batch_size": 300,
   "gst_paid_quota": false,

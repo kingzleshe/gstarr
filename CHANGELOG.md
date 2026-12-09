@@ -1,3 +1,10 @@
+# 2026-12-10
+- Changed the default model to `gemini-4-hydrogen`, the Gemini 4 model on the
+  free tier, and the default fallback model to `gemini-3.8-flash`. Saved
+  settings keep their chosen models; a fallback set to `None` stays disabled.
+- Refreshed the bundled model list used when the Gemini model API is
+  unreachable, dropping shut-down 1.5 and 2.0 models.
+
 # 2026-09-07
 - Centralized queue lifecycle transitions, recovery, retry metadata, quota
   admission, and error-file cleanup in the queue module; the worker supplies

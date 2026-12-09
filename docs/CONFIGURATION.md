@@ -18,7 +18,7 @@ Copy `.env.example` to `.env` and edit values for your host.
 | `BAZARR_CONFIG_DIR` | Yes | `/opt/docker/bazarr/config` | Host Bazarr config directory. |
 | `BAZARR_POSTPROCESS_DIR` | Yes | `/opt/docker/bazarr/postprocess` | Shared post-processing and queue directory. |
 | `WORKER_STATE_DIR` | Yes | `/opt/docker/gemini-srt-translator-bazarr` | Worker state, config, logs, and cache. |
-| `GST_MODEL` | No | `gemini-flash-latest` | Model passed to `gst translate --model`. |
+| `GST_MODEL` | No | `gemini-4-hydrogen` | Model passed to `gst translate --model`. |
 | `GST_BATCH_SIZE` | No | `500` | Batch size passed to `gst translate --batch-size`. |
 | `GST_RETRY_BATCH_SIZE` | No | `300` | Smaller batch used only after a subtitle line-count/content error. Set `0` to disable. |
 | `GST_TARGET_LANGUAGE` | No | `Simplified Chinese` | Legacy fallback when a job has no target language. |
@@ -120,8 +120,8 @@ Default:
   "gemini_api_key": "",
   "gemini_api_key2": "",
   "tmdb_api_key": "",
-  "gst_model": "gemini-flash-latest",
-  "gst_fallback_model": "",
+  "gst_model": "gemini-4-hydrogen",
+  "gst_fallback_model": "gemini-3.8-flash",
   "gst_batch_size": 500,
   "gst_retry_batch_size": 300,
   "gst_paid_quota": false,
@@ -161,7 +161,8 @@ keeps the existing secret.
 The Settings page writes these `gst translate` options into app config:
 
 - `gst_model`: selected from `/api/gemini-models`; passed to `--model`.
-- `gst_fallback_model`: optional second model, empty by default. A job moves to
+- `gst_fallback_model`: optional second model, `gemini-3.8-flash` by default;
+  choose `None` to disable it. A job moves to
   it at once when the primary model is unavailable (`503`, transient server or
   connection errors), or when the primary model's daily quota is exhausted; each
   Gemini model has its own capacity and daily quota. The job resumes from its

@@ -262,11 +262,17 @@ class TestWorkerConfigTests(unittest.TestCase):
         self.assertEqual(config["gst_fallback_model"], "")
 
 
+    def test_explicitly_disabled_fallback_model_stays_disabled(self):
+        config = gst_config.normalize_app_config({"gst_fallback_model": ""})
+
+        self.assertEqual(config["gst_fallback_model"], "")
+
+
     def test_default_gst_tuning_matches_recommended_automation_profile(self):
         config = gst_config.normalize_app_config({"gst_no_context": True})
 
-        self.assertEqual(config["gst_model"], "gemini-flash-latest")
-        self.assertEqual(config["gst_fallback_model"], "")
+        self.assertEqual(config["gst_model"], "gemini-4-hydrogen")
+        self.assertEqual(config["gst_fallback_model"], "gemini-3.8-flash")
         self.assertEqual(config["gst_batch_size"], 500)
         self.assertEqual(config["gst_retry_batch_size"], 300)
         self.assertNotIn("gst_resume_fallback_batch_size", config)

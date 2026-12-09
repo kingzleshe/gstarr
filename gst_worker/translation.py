@@ -34,7 +34,7 @@ def build_gst_command(
     gst_settings: dict[str, Any] | None = None,
 ) -> list[str]:
     settings = gst_settings or {}
-    model = str(settings.get("gst_model") or os.getenv("GST_MODEL", "gemini-flash-latest"))
+    model = str(settings.get("gst_model") or os.getenv("GST_MODEL", "gemini-4-hydrogen"))
     batch_size = str(settings.get("gst_batch_size") or os.getenv("GST_BATCH_SIZE", "500"))
     command = [
         "gst",
