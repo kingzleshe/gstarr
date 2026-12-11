@@ -34,7 +34,7 @@ def build_gst_command(
     gst_settings: dict[str, Any] | None = None,
 ) -> list[str]:
     settings = gst_settings or {}
-    model = str(settings.get("gst_model") or os.getenv("GST_MODEL", "gemini-4-hydrogen"))
+    model = str(settings.get("gst_model") or os.getenv("GST_MODEL", "gemini-3.8-flash"))
     batch_size = str(settings.get("gst_batch_size") or os.getenv("GST_BATCH_SIZE", "500"))
     command = [
         "gst",
@@ -61,15 +61,7 @@ def build_gst_command(
         if value:
             command.extend([option, value])
 
-    thinking_budget = str(settings.get("gst_thinking_budget") or "").strip()
     thinking_level = str(settings.get("gst_thinking_level") or "").strip()
-    if thinking_budget and thinking_level:
-        if "2.5" in model:
-            thinking_level = ""
-        else:
-            thinking_budget = ""
-    if thinking_budget:
-        command.extend(["--thinking-budget", thinking_budget])
     if thinking_level:
         command.extend(["--thinking-level", thinking_level])
     for option, key, default in (

@@ -1,3 +1,13 @@
+# 2026-12-11
+- Changed the default model to `gemini-3.8-flash` and the default fallback
+  model to `gemini-3.5-flash-lite`, since `gemini-4-hydrogen` often returns
+  `503` under high demand. New defaults also use thinking level `low` and
+  streamed responses. Saved settings keep their chosen values.
+- Left temperature, top P, and top K empty by default so the model's own
+  defaults apply.
+- Removed the thinking budget setting; it only applied to Gemini 2.5 models.
+  A saved `gst_thinking_budget` is ignored and dropped on the next save.
+
 # 2026-12-10
 - Changed the default model to `gemini-4-hydrogen`, the Gemini 4 model on the
   free tier, and the default fallback model to `gemini-3.8-flash`. Saved

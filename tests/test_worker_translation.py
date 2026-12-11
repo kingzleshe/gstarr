@@ -385,7 +385,7 @@ class TestWorkerTranslationTests(unittest.TestCase):
             "",
             target_language="Simplified Chinese",
             gst_settings={
-                "gst_model": "gemini-2.5-flash",
+                "gst_model": "gemini-3.8-flash",
                 "gst_batch_size": 500,
                 "gst_paid_quota": True,
                 "gst_skip_upgrade": False,
@@ -395,7 +395,6 @@ class TestWorkerTranslationTests(unittest.TestCase):
                 "gst_temperature": "0.7",
                 "gst_top_p": "0.95",
                 "gst_top_k": "40",
-                "gst_thinking_budget": "2048",
                 "gst_thinking_level": "medium",
                 "gst_no_streaming": True,
                 "gst_no_thinking": True,
@@ -405,7 +404,7 @@ class TestWorkerTranslationTests(unittest.TestCase):
             },
         )
 
-        self.assertEqual(command[command.index("--model") + 1], "gemini-2.5-flash")
+        self.assertEqual(command[command.index("--model") + 1], "gemini-3.8-flash")
         self.assertEqual(command[command.index("--batch-size") + 1], "500")
         self.assertIn("--paid-quota", command)
         self.assertIn("--progress-log", command)
@@ -418,38 +417,26 @@ class TestWorkerTranslationTests(unittest.TestCase):
         self.assertIn("--temperature", command)
         self.assertIn("--top-p", command)
         self.assertIn("--top-k", command)
-        self.assertIn("--thinking-budget", command)
-        self.assertNotIn("--thinking-level", command)
+        self.assertNotIn("--thinking-budget", command)
+        self.assertEqual(command[command.index("--thinking-level") + 1], "medium")
         self.assertNotIn("--skip-upgrade", command)
         self.assertNotIn("--quiet", command)
 
 
-    def test_build_gst_command_uses_one_thinking_option_when_both_are_configured(self):
-        flash_25_command = gst_translation.build_gst_command(
+    def test_build_gst_command_ignores_legacy_thinking_budget(self):
+        command = gst_translation.build_gst_command(
             "/media/Movie.en.srt",
             "/media/Movie.zh.srt",
             "",
             gst_settings={
-                "gst_model": "gemini-2.5-flash",
-                "gst_thinking_budget": "2048",
-                "gst_thinking_level": "medium",
-            },
-        )
-        flash_latest_command = gst_translation.build_gst_command(
-            "/media/Movie.en.srt",
-            "/media/Movie.zh.srt",
-            "",
-            gst_settings={
-                "gst_model": "gemini-flash-latest",
+                "gst_model": "gemini-3.8-flash",
                 "gst_thinking_budget": "2048",
                 "gst_thinking_level": "medium",
             },
         )
 
-        self.assertIn("--thinking-budget", flash_25_command)
-        self.assertNotIn("--thinking-level", flash_25_command)
-        self.assertNotIn("--thinking-budget", flash_latest_command)
-        self.assertIn("--thinking-level", flash_latest_command)
+        self.assertNotIn("--thinking-budget", command)
+        self.assertEqual(command[command.index("--thinking-level") + 1], "medium")
 
 
 if __name__ == "__main__":

@@ -246,7 +246,7 @@ class TestWorkerConfigTests(unittest.TestCase):
             self.assertEqual(saved["gst_temperature"], "0.7")
             self.assertEqual(saved["gst_top_p"], "0.95")
             self.assertEqual(saved["gst_top_k"], "40")
-            self.assertEqual(saved["gst_thinking_budget"], "2048")
+            self.assertNotIn("gst_thinking_budget", saved)
             self.assertEqual(saved["gst_thinking_level"], "medium")
             self.assertTrue(saved["gst_no_streaming"])
             self.assertTrue(saved["gst_no_thinking"])
@@ -271,21 +271,33 @@ class TestWorkerConfigTests(unittest.TestCase):
     def test_default_gst_tuning_matches_recommended_automation_profile(self):
         config = gst_config.normalize_app_config({"gst_no_context": True})
 
-        self.assertEqual(config["gst_model"], "gemini-4-hydrogen")
-        self.assertEqual(config["gst_fallback_model"], "gemini-3.8-flash")
+        self.assertEqual(config["gst_model"], "gemini-3.8-flash")
+        self.assertEqual(config["gst_fallback_model"], "gemini-3.5-flash-lite")
         self.assertEqual(config["gst_batch_size"], 500)
         self.assertEqual(config["gst_retry_batch_size"], 300)
         self.assertNotIn("gst_resume_fallback_batch_size", config)
         self.assertEqual(config["job_settle_seconds"], 600)
-        self.assertEqual(config["gst_temperature"], "0.7")
-        self.assertEqual(config["gst_top_p"], "0.95")
-        self.assertEqual(config["gst_top_k"], "40")
-        self.assertEqual(config["gst_thinking_budget"], "2048")
-        self.assertEqual(config["gst_thinking_level"], "medium")
-        self.assertTrue(config["gst_no_streaming"])
+        self.assertEqual(config["gst_temperature"], "")
+        self.assertEqual(config["gst_top_p"], "")
+        self.assertEqual(config["gst_top_k"], "")
+        self.assertNotIn("gst_thinking_budget", config)
+        self.assertEqual(config["gst_thinking_level"], "low")
+        self.assertFalse(config["gst_no_streaming"])
         self.assertFalse(config["gst_paid_quota"])
         self.assertEqual(config["gst_context_size"], 50)
         self.assertNotIn("gst_no_context", config)
+
+        command = gst_translation.build_gst_command(
+            "/media/Movie.en.srt",
+            "/media/Movie.zh.srt",
+            "",
+            gst_settings=config,
+        )
+        self.assertNotIn("--temperature", command)
+        self.assertNotIn("--top-p", command)
+        self.assertNotIn("--top-k", command)
+        self.assertEqual(command[command.index("--thinking-level") + 1], "low")
+        self.assertNotIn("--no-streaming", command)
 
 
     def test_normalize_app_config_preserves_explicit_batch_sizes(self):
@@ -606,7 +618,7 @@ class TestWorkerConfigTests(unittest.TestCase):
             "",
             target_language="Simplified Chinese",
             gst_settings={
-                "gst_model": "gemini-2.5-flash",
+                "gst_model": "gemini-3.8-flash",
                 "gst_batch_size": 500,
                 "gst_paid_quota": True,
                 "gst_skip_upgrade": False,
@@ -616,7 +628,6 @@ class TestWorkerConfigTests(unittest.TestCase):
                 "gst_temperature": "0.7",
                 "gst_top_p": "0.95",
                 "gst_top_k": "40",
-                "gst_thinking_budget": "2048",
                 "gst_thinking_level": "medium",
                 "gst_no_streaming": True,
                 "gst_no_thinking": True,
@@ -626,7 +637,7 @@ class TestWorkerConfigTests(unittest.TestCase):
             },
         )
 
-        self.assertEqual(command[command.index("--model") + 1], "gemini-2.5-flash")
+        self.assertEqual(command[command.index("--model") + 1], "gemini-3.8-flash")
         self.assertEqual(command[command.index("--batch-size") + 1], "500")
         self.assertIn("--paid-quota", command)
         self.assertIn("--progress-log", command)
@@ -639,38 +650,26 @@ class TestWorkerConfigTests(unittest.TestCase):
         self.assertIn("--temperature", command)
         self.assertIn("--top-p", command)
         self.assertIn("--top-k", command)
-        self.assertIn("--thinking-budget", command)
-        self.assertNotIn("--thinking-level", command)
+        self.assertNotIn("--thinking-budget", command)
+        self.assertEqual(command[command.index("--thinking-level") + 1], "medium")
         self.assertNotIn("--skip-upgrade", command)
         self.assertNotIn("--quiet", command)
 
 
-    def test_build_gst_command_uses_one_thinking_option_when_both_are_configured(self):
-        flash_25_command = gst_translation.build_gst_command(
+    def test_build_gst_command_ignores_legacy_thinking_budget(self):
+        command = gst_translation.build_gst_command(
             "/media/Movie.en.srt",
             "/media/Movie.zh.srt",
             "",
             gst_settings={
-                "gst_model": "gemini-2.5-flash",
-                "gst_thinking_budget": "2048",
-                "gst_thinking_level": "medium",
-            },
-        )
-        flash_latest_command = gst_translation.build_gst_command(
-            "/media/Movie.en.srt",
-            "/media/Movie.zh.srt",
-            "",
-            gst_settings={
-                "gst_model": "gemini-flash-latest",
+                "gst_model": "gemini-3.8-flash",
                 "gst_thinking_budget": "2048",
                 "gst_thinking_level": "medium",
             },
         )
 
-        self.assertIn("--thinking-budget", flash_25_command)
-        self.assertNotIn("--thinking-level", flash_25_command)
-        self.assertNotIn("--thinking-budget", flash_latest_command)
-        self.assertIn("--thinking-level", flash_latest_command)
+        self.assertNotIn("--thinking-budget", command)
+        self.assertEqual(command[command.index("--thinking-level") + 1], "medium")
 
 
 if __name__ == "__main__":

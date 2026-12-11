@@ -40,7 +40,6 @@ GST_STRING_CONFIG_KEYS = (
     "gst_temperature",
     "gst_top_p",
     "gst_top_k",
-    "gst_thinking_budget",
     "gst_thinking_level",
 )
 DEFAULT_APP_CONFIG = {
@@ -53,8 +52,8 @@ DEFAULT_APP_CONFIG = {
     "gemini_api_key": "",
     "gemini_api_key2": "",
     "tmdb_api_key": "",
-    "gst_model": "gemini-4-hydrogen",
-    "gst_fallback_model": "gemini-3.8-flash",
+    "gst_model": "gemini-3.8-flash",
+    "gst_fallback_model": "gemini-3.5-flash-lite",
     "gst_batch_size": 500,
     "gst_retry_batch_size": 300,
     "gst_paid_quota": False,
@@ -63,12 +62,13 @@ DEFAULT_APP_CONFIG = {
     "gst_progress_log": False,
     "gst_thoughts_log": False,
     "gst_token_report": False,
-    "gst_temperature": "0.7",
-    "gst_top_p": "0.95",
-    "gst_top_k": "40",
-    "gst_thinking_budget": "2048",
-    "gst_thinking_level": "medium",
-    "gst_no_streaming": True,
+    # Empty sampling values defer to the model's own defaults, which Google
+    # recommends for Gemini 3 and later.
+    "gst_temperature": "",
+    "gst_top_p": "",
+    "gst_top_k": "",
+    "gst_thinking_level": "low",
+    "gst_no_streaming": False,
     "gst_no_thinking": False,
     "gst_context_size": 50,
     "job_settle_seconds": 600,

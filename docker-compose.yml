@@ -23,7 +23,7 @@ services:
       TMDB_API_KEY: ${TMDB_API_KEY:-}
       BAZARR_URL: ${BAZARR_URL:-http://bazarr:6767}
       BAZARR_API_KEY: ${BAZARR_API_KEY:-}
-      GST_MODEL: ${GST_MODEL:-gemini-4-hydrogen}
+      GST_MODEL: ${GST_MODEL:-gemini-3.8-flash}
       GST_BATCH_SIZE: ${GST_BATCH_SIZE:-500}
       GST_RETRY_BATCH_SIZE: ${GST_RETRY_BATCH_SIZE:-300}
       GST_TARGET_LANGUAGE: ${GST_TARGET_LANGUAGE:-Simplified Chinese}

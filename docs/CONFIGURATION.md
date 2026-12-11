@@ -18,7 +18,7 @@ Copy `.env.example` to `.env` and edit values for your host.
 | `BAZARR_CONFIG_DIR` | Yes | `/opt/docker/bazarr/config` | Host Bazarr config directory. |
 | `BAZARR_POSTPROCESS_DIR` | Yes | `/opt/docker/bazarr/postprocess` | Shared post-processing and queue directory. |
 | `WORKER_STATE_DIR` | Yes | `/opt/docker/gemini-srt-translator-bazarr` | Worker state, config, logs, and cache. |
-| `GST_MODEL` | No | `gemini-4-hydrogen` | Model passed to `gst translate --model`. |
+| `GST_MODEL` | No | `gemini-3.8-flash` | Model passed to `gst translate --model`. |
 | `GST_BATCH_SIZE` | No | `500` | Batch size passed to `gst translate --batch-size`. |
 | `GST_RETRY_BATCH_SIZE` | No | `300` | Smaller batch used only after a subtitle line-count/content error. Set `0` to disable. |
 | `GST_TARGET_LANGUAGE` | No | `Simplified Chinese` | Legacy fallback when a job has no target language. |
@@ -120,8 +120,8 @@ Default:
   "gemini_api_key": "",
   "gemini_api_key2": "",
   "tmdb_api_key": "",
-  "gst_model": "gemini-4-hydrogen",
-  "gst_fallback_model": "gemini-3.8-flash",
+  "gst_model": "gemini-3.8-flash",
+  "gst_fallback_model": "gemini-3.5-flash-lite",
   "gst_batch_size": 500,
   "gst_retry_batch_size": 300,
   "gst_paid_quota": false,
@@ -130,12 +130,11 @@ Default:
   "gst_progress_log": false,
   "gst_thoughts_log": false,
   "gst_token_report": false,
-  "gst_temperature": "0.7",
-  "gst_top_p": "0.95",
-  "gst_top_k": "40",
-  "gst_thinking_budget": "2048",
-  "gst_thinking_level": "medium",
-  "gst_no_streaming": true,
+  "gst_temperature": "",
+  "gst_top_p": "",
+  "gst_top_k": "",
+  "gst_thinking_level": "low",
+  "gst_no_streaming": false,
   "gst_no_thinking": false,
   "gst_context_size": 50,
   "job_settle_seconds": 600
@@ -161,7 +160,7 @@ keeps the existing secret.
 The Settings page writes these `gst translate` options into app config:
 
 - `gst_model`: selected from `/api/gemini-models`; passed to `--model`.
-- `gst_fallback_model`: optional second model, `gemini-3.8-flash` by default;
+- `gst_fallback_model`: optional second model, `gemini-3.5-flash-lite` by default;
   choose `None` to disable it. A job moves to
   it at once when the primary model is unavailable (`503`, transient server or
   connection errors), or when the primary model's daily quota is exhausted; each
@@ -181,9 +180,14 @@ The Settings page writes these `gst translate` options into app config:
 - `gst_thoughts_log`: enables `--thoughts-log`.
 - `gst_token_report`: enables `--token-report`, which writes the upstream
   token and cost report JSON next to the input subtitle by default.
-- `gst_temperature`, `gst_top_p`, `gst_top_k`: model tuning values.
-- `gst_thinking_budget`, `gst_thinking_level`: thinking controls.
-- `gst_no_streaming`, `gst_no_thinking`: boolean CLI switches.
+- `gst_temperature`, `gst_top_p`, `gst_top_k`: sampling values. Empty by
+  default, so the model's own defaults apply; Google recommends the default
+  temperature for Gemini 3 and later models.
+- `gst_thinking_level`: thinking level (`minimal`, `low`, `medium`, `high`)
+  for Gemini 3 and later models, `low` by default; empty uses the model default.
+- `gst_no_streaming`, `gst_no_thinking`: boolean CLI switches. Streaming is on
+  by default: a streamed response keeps the connection busy, so long batches are
+  less likely to be dropped as idle.
 - `gst_context_size`: preceding subtitle lines supplied as translation context;
   defaults to `50`, while `0` disables context.
 - `job_settle_seconds`: queue settle window before a new job can run. Default

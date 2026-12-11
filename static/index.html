@@ -288,28 +288,24 @@
         <section class="settings-card">
           <div class="settings-intro">
             <h2>Model tuning</h2>
-            <p>Sampling and thinking controls. Leave a value empty to use the translator's default.</p>
+            <p>Sampling and thinking controls. Leave a value empty to use the model's default, which Google recommends for Gemini 3 and later.</p>
           </div>
           <div class="field-grid field-grid-3">
             <div class="field">
               <label for="f-gst_temperature">Temperature</label>
-              <input id="f-gst_temperature" name="gst_temperature" class="input" type="number" min="0" max="2" step="0.01">
+              <input id="f-gst_temperature" name="gst_temperature" class="input" type="number" min="0" max="2" step="0.01" placeholder="Model default">
             </div>
             <div class="field">
               <label for="f-gst_top_p">Top P</label>
-              <input id="f-gst_top_p" name="gst_top_p" class="input" type="number" min="0" max="1" step="0.01">
+              <input id="f-gst_top_p" name="gst_top_p" class="input" type="number" min="0" max="1" step="0.01" placeholder="Model default">
             </div>
             <div class="field">
               <label for="f-gst_top_k">Top K</label>
-              <input id="f-gst_top_k" name="gst_top_k" class="input" type="number" min="0" step="1">
+              <input id="f-gst_top_k" name="gst_top_k" class="input" type="number" min="0" step="1" placeholder="Model default">
             </div>
             <div class="field">
               <label for="f-gst_context_size">Context lines</label>
               <input id="f-gst_context_size" name="gst_context_size" class="input" type="number" min="0" step="1" data-type="int" data-default="50">
-            </div>
-            <div class="field">
-              <label for="f-gst_thinking_budget">Thinking budget</label>
-              <input id="f-gst_thinking_budget" name="gst_thinking_budget" class="input" type="number" min="0" max="32768" step="1">
             </div>
             <div class="field">
               <label for="f-gst_thinking_level">Thinking level</label>
