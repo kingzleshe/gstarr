@@ -89,4 +89,4 @@ series or movies.
 
 Pending and deferred jobs have a Cancel button in the queue view. Cancellation removes the queued request without deleting subtitle files.
 
-When Gemini reports daily quota exhaustion, the worker fails the current job and all pending/deferred jobs with an explanatory error. During the existing 24-hour quota pause, API enqueue and retry requests are rejected and the Bazarr post-processing script skips new jobs. Once the pause expires, new submissions are accepted; failed jobs require resubmission or manual retry.
+When Gemini reports daily quota exhaustion, the worker fails the current job and all pending/deferred jobs with an explanatory error. During the quota pause, which lasts until Gemini's daily reset at midnight Pacific time, API enqueue and retry requests are rejected and the Bazarr post-processing script skips new jobs. Once the pause expires, new submissions are accepted; failed jobs require resubmission or manual retry.

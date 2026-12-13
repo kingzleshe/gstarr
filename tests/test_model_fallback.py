@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -11,6 +12,8 @@ from gst_worker import queue, queue_policy, translation
 PRIMARY = "gemini-3.8-flash"
 FALLBACK = "gemini-3.5-flash-lite"
 MODELS = (PRIMARY, FALLBACK)
+# A quota error at t=1000 (Dec 31 1969, 16:16 PST) waits for the next Pacific midnight.
+QUOTA_RESET = queue_policy.daily_quota_retry_at(1000)
 
 
 class ModelPolicyTests(unittest.TestCase):
@@ -25,6 +28,28 @@ class ModelPolicyTests(unittest.TestCase):
         self.assertEqual(queue_policy.select_model(MODELS, {PRIMARY}), FALLBACK)
         self.assertEqual(queue_policy.select_model(MODELS, {FALLBACK}, prefer_fallback=True), PRIMARY)
         self.assertIsNone(queue_policy.select_model(MODELS, {PRIMARY, FALLBACK}))
+
+    def test_daily_quota_waits_for_the_next_pacific_midnight(self):
+        def utc(text):
+            return datetime.fromisoformat(text).timestamp()
+
+        margin = queue_policy.DAILY_QUOTA_RESET_MARGIN_SECONDS
+        self.assertEqual(QUOTA_RESET, utc("1970-01-01T08:00:00+00:00") + margin)
+        # Winter (PST, UTC-8) and summer (PDT, UTC-7).
+        self.assertEqual(queue_policy.daily_quota_retry_at(utc("2026-12-13T07:59:00+00:00")),
+                         utc("2026-12-13T08:00:00+00:00") + margin)
+        self.assertEqual(queue_policy.daily_quota_retry_at(utc("2026-07-01T06:59:00+00:00")),
+                         utc("2026-07-01T07:00:00+00:00") + margin)
+        # Daylight saving starts and ends: the reset follows local midnight.
+        self.assertEqual(queue_policy.daily_quota_retry_at(utc("2026-03-08T09:30:00+00:00")),
+                         utc("2026-03-09T07:00:00+00:00") + margin)
+        self.assertEqual(queue_policy.daily_quota_retry_at(utc("2026-11-01T08:30:00+00:00")),
+                         utc("2026-11-02T08:00:00+00:00") + margin)
+        # An error just after midnight predates the reset; one after the margin waits a day.
+        self.assertEqual(queue_policy.daily_quota_retry_at(utc("2026-12-13T08:02:00+00:00")),
+                         utc("2026-12-13T08:00:00+00:00") + margin)
+        self.assertEqual(queue_policy.daily_quota_retry_at(utc("2026-12-13T08:06:00+00:00")),
+                         utc("2026-12-14T08:00:00+00:00") + margin)
 
     def test_provider_retry_tries_fallback_at_once_then_backs_off(self):
         for count in range(5):
@@ -224,22 +249,22 @@ class ModelFallbackQueueTests(unittest.TestCase):
 
         self.assertTrue(self.process(execute, 1000))
         self.assertIsNone(queue.daily_quota_pause_until(self.queue_dir, 1001))
-        self.assertEqual(queue.model_quota_pauses(self.queue_dir, 1001), {PRIMARY: 87_400})
+        self.assertEqual(queue.model_quota_pauses(self.queue_dir, 1001), {PRIMARY: QUOTA_RESET})
         self.assertEqual(self.job("pending", first)["last_error"], "429 daily quota")
         with patch("gst_worker.queue.time.time", return_value=1001):
             snapshot = queue.queue_snapshot(self.queue_dir)
-        self.assertEqual(snapshot["model_quota_pauses"], {PRIMARY: 87_400})
+        self.assertEqual(snapshot["model_quota_pauses"], {PRIMARY: QUOTA_RESET})
         self.assertIsNone(snapshot["daily_quota_pause"])
 
         self.assertTrue(self.process(execute, 5000))
         self.assertEqual([call.args[0]["gst_model"] for call in execute.call_args_list], [PRIMARY, FALLBACK])
-        self.assertEqual(queue.daily_quota_pause_until(self.queue_dir, 5001), 87_400)
+        self.assertEqual(queue.daily_quota_pause_until(self.queue_dir, 5001), QUOTA_RESET)
         self.assertEqual(queue.queue_snapshot(self.queue_dir)["counts"]["failed"], 2)
         self.assertTrue((Path(self.queue_dir) / "failed" / f"{second}.json").exists())
 
-        with patch("gst_worker.queue.time.time", return_value=87_400):
+        with patch("gst_worker.queue.time.time", return_value=QUOTA_RESET):
             self.assertTrue(queue.retry_failed_job(self.queue_dir, first))
-        self.assertTrue(self.process(lambda job, update: job["gst_model"], 87_400))
+        self.assertTrue(self.process(lambda job, update: job["gst_model"], QUOTA_RESET))
         self.assertEqual(self.job("done", first)["gst_model"], PRIMARY)
 
     def test_switching_fallback_to_a_model_with_quota_lifts_the_pause(self):
@@ -247,12 +272,12 @@ class ModelFallbackQueueTests(unittest.TestCase):
         execute = Mock(side_effect=translation.DailyQuotaExceededError("429 daily quota"))
         self.assertTrue(self.process(execute, 1000))
         self.assertTrue(self.process(execute, 1000))
-        self.assertEqual(queue.daily_quota_pause_until(self.queue_dir, 1001), 87_400)
+        self.assertEqual(queue.daily_quota_pause_until(self.queue_dir, 1001), QUOTA_RESET)
 
         fresh = "gemini-3.6-flash-lite"
         with patch("gst_worker.queue.time.time", return_value=2000):
             # Unchanged models keep the pause; a new model with quota left lifts it.
-            self.assertEqual(queue.sync_daily_quota_pause(self.queue_dir, MODELS), 87_400)
+            self.assertEqual(queue.sync_daily_quota_pause(self.queue_dir, MODELS), QUOTA_RESET)
             self.assertIsNone(queue.sync_daily_quota_pause(self.queue_dir, (PRIMARY, fresh)))
             self.assertIsNone(queue.queue_snapshot(self.queue_dir)["daily_quota_pause"])
             self.assertTrue(queue.retry_failed_job(self.queue_dir, first))
@@ -260,7 +285,7 @@ class ModelFallbackQueueTests(unittest.TestCase):
         self.assertEqual(self.job("done", first)["gst_model"], fresh)
 
         # Switching back to two exhausted models restores the pause until the earliest expiry.
-        self.assertEqual(queue.sync_daily_quota_pause(self.queue_dir, MODELS, 3000), 87_400)
+        self.assertEqual(queue.sync_daily_quota_pause(self.queue_dir, MODELS, 3000), QUOTA_RESET)
 
     def test_settings_update_through_worker_lifts_the_pause(self):
         execute = Mock(side_effect=translation.DailyQuotaExceededError("429 daily quota"))

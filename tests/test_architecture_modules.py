@@ -15,8 +15,9 @@ class QueuePolicyTests(unittest.TestCase):
         self.assertEqual(provider_retry_decision(4, 1000).state, "failed")
         self.assertEqual(provider_retry_decision(4, 1000, fallback_available=True).state, "fallback")
 
-    def test_daily_quota_pause_is_24_hours(self):
-        self.assertEqual(daily_quota_retry_at(1000), 87400)
+    def test_daily_quota_pause_ends_after_the_next_pacific_midnight(self):
+        # t=1000 is Dec 31 1969, 16:16 PST; midnight PST is 08:00 UTC (t=28800), plus the margin.
+        self.assertEqual(daily_quota_retry_at(1000), 28800 + 300)
 
 
 class ConsoleActionsTests(unittest.TestCase):

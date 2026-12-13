@@ -1,12 +1,17 @@
 """Pure queue lifecycle decisions."""
 from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
 from typing import Collection
+from zoneinfo import ZoneInfo
 
 PROVIDER_RETRY_DELAYS = (300, 900, 1800, 3600)
 # Content errors are usually model nondeterminism on one batch; give each round
 # room to differ while bounding the requests a bad subtitle can spend.
 CONTENT_RETRY_DELAYS = (1800, 7200, 21600)
-DAILY_QUOTA_PAUSE_SECONDS = 86_400
+# Gemini resets requests-per-day quotas at midnight Pacific time; the margin
+# keeps a retry from racing the reset.
+DAILY_QUOTA_RESET_ZONE = ZoneInfo("America/Los_Angeles")
+DAILY_QUOTA_RESET_MARGIN_SECONDS = 300
 
 @dataclass(frozen=True)
 class RetryDecision:
@@ -49,7 +54,17 @@ def content_retry_decision(
     return RetryDecision("failed")
 
 def daily_quota_retry_at(now: float) -> float:
-    return now + DAILY_QUOTA_PAUSE_SECONDS
+    """When a model whose daily quota ran out at `now` may be used again: the next Pacific midnight.
+
+    A quota error within the margin after midnight predates the reset, so it
+    waits only for the end of that margin.
+    """
+    today = datetime.fromtimestamp(now, DAILY_QUOTA_RESET_ZONE).date()
+
+    def reset_at(day: date) -> float:
+        return datetime.combine(day, time(), tzinfo=DAILY_QUOTA_RESET_ZONE).timestamp() + DAILY_QUOTA_RESET_MARGIN_SECONDS
+
+    return reset_at(today) if reset_at(today) > now else reset_at(today + timedelta(days=1))
 
 def configured_models(primary: str, fallback: str = "") -> tuple[str, ...]:
     """Primary model first; a fallback equal to the primary is no fallback."""

@@ -18,6 +18,7 @@ from gst_worker import (
     http as gst_http,
     logs as gst_logs,
     queue as gst_queue,
+    queue_policy as gst_queue_policy,
     subtitles as gst_subtitles,
     tmdb as gst_tmdb,
     translation as gst_translation,
@@ -468,7 +469,7 @@ class TestWorkerQueueTests(unittest.TestCase):
 
             self.assertEqual(process_job.call_count, 1)
             pause = json.loads((queue_dir / "provider-pause.json").read_text(encoding="utf-8"))
-            self.assertEqual(pause["retry_at"], 87_400)
+            self.assertEqual(pause["retry_at"], gst_queue_policy.daily_quota_retry_at(1_000))
             self.assertEqual(len(list((queue_dir / "deferred").glob("*.json"))), 0)
             self.assertEqual(len(list((queue_dir / "pending").glob("*.json"))), 0)
             self.assertEqual(len(list((queue_dir / "failed").glob("*.json"))), 2)

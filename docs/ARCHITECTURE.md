@@ -176,8 +176,12 @@ fields.
    limit (an invalid or expired API key, a denied permission, an unknown model)
    fails at once, because no retry can fix it. The worker log retains a
    redacted failure diagnostic even if the failed job is cancelled.
-6. A daily quota `429` pauses that model for 24 hours. If another configured
-   model still has quota, the job returns to `pending` and continues on it.
+6. A daily quota `429` pauses that model until Gemini resets requests-per-day
+   quotas at the next midnight Pacific time (`America/Los_Angeles`, so daylight
+   saving is followed), plus a five-minute margin. A `429` within that margin
+   after midnight predates the reset and waits only for the margin to pass.
+   If another configured model still has quota, the job returns to `pending`
+   and continues on it.
    Once every configured model is exhausted, the job and waiting jobs move to
    `failed`, automatic retries are cancelled, and admission and manual retries
    are blocked until the first model's pause expires, or until the settings

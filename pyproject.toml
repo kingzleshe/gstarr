@@ -5,6 +5,7 @@ description = "Bazarr companion worker for gemini-srt-translator"
 requires-python = ">=3.12,<3.16"
 dependencies = [
     "gemini-srt-translator>=3.8.1,<4",
+    "tzdata>=2026.6",
 ]
 
 [tool.uv]
