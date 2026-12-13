@@ -226,6 +226,10 @@ class ModelFallbackQueueTests(unittest.TestCase):
         self.assertIsNone(queue.daily_quota_pause_until(self.queue_dir, 1001))
         self.assertEqual(queue.model_quota_pauses(self.queue_dir, 1001), {PRIMARY: 87_400})
         self.assertEqual(self.job("pending", first)["last_error"], "429 daily quota")
+        with patch("gst_worker.queue.time.time", return_value=1001):
+            snapshot = queue.queue_snapshot(self.queue_dir)
+        self.assertEqual(snapshot["model_quota_pauses"], {PRIMARY: 87_400})
+        self.assertIsNone(snapshot["daily_quota_pause"])
 
         self.assertTrue(self.process(execute, 5000))
         self.assertEqual([call.args[0]["gst_model"] for call in execute.call_args_list], [PRIMARY, FALLBACK])

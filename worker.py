@@ -441,6 +441,7 @@ class ConsoleHandler(BaseHTTPRequestHandler):
         status = {
             "queue": snapshot["counts"],
             "daily_quota_pause": snapshot["daily_quota_pause"],
+            "model_quota_pauses": snapshot["model_quota_pauses"],
             "settings": public_app_config(self.ctx["config_path"], settings),
             "bazarr_url": settings["bazarr_url"],
         }

@@ -233,6 +233,7 @@ def queue_snapshot(queue_dir: str, limit: int = 100) -> dict[str, Any]:
     snapshot: dict[str, Any] = {
         "counts": {}, "total": 0,
         "daily_quota_pause": {"retry_at": pause_until} if pause_until is not None else None,
+        "model_quota_pauses": model_quota_pauses(queue_dir),
     }
     for state in QUEUE_STATES:
         jobs: list[dict[str, Any]] = []

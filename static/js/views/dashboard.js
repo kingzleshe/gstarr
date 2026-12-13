@@ -33,6 +33,18 @@ function serviceRow(label, tone, value, detail) {
   ];
 }
 
+/** Daily quota of one configured model; each Gemini model has its own quota. */
+function modelQuotaRow(label, model, status) {
+  if (!model) return serviceRow(label, "muted", "Not configured", "");
+  const pauses = store.queue?.model_quota_pauses ?? status.model_quota_pauses ?? {};
+  const pause = store.queue?.daily_quota_pause ?? status.daily_quota_pause;
+  // A pause file written before per-model tracking only carries the global pause.
+  const until = Number(pauses[model] ?? pause?.retry_at);
+  const exhausted = Number.isFinite(until) && until > nowSeconds();
+  return serviceRow(label, exhausted ? "warn" : "ok", exhausted ? "Exhausted" : "Available",
+    exhausted ? `${model} · until ${formatDateTime(until)}` : model);
+}
+
 function renderServices() {
   if (!active) return;
   const status = store.status;
@@ -44,14 +56,12 @@ function renderServices() {
   const settings = status.settings || {};
   const bazarrError = status.bazarr?.error;
   const geminiKeys = [settings.gemini_api_key_configured, settings.gemini_api_key2_configured].filter(Boolean).length;
-  const pause = store.queue?.daily_quota_pause ?? status.daily_quota_pause;
-  const paused = pause?.retry_at && pause.retry_at > nowSeconds();
   list.replaceChildren(
     ...serviceRow("Bazarr", bazarrError ? "danger" : "ok", bazarrError ? "Unreachable" : "Connected", bazarrError || status.bazarr_url),
     ...serviceRow("Gemini", geminiKeys ? "ok" : "danger",
       geminiKeys ? `${geminiKeys} API key${geminiKeys > 1 ? "s" : ""}` : "No API key", settings.gst_model),
-    ...serviceRow("Daily quota", paused ? "warn" : "ok", paused ? "Paused" : "Available",
-      paused ? `Until ${formatDateTime(pause.retry_at)}` : ""),
+    ...modelQuotaRow("Primary quota", settings.gst_model, status),
+    ...modelQuotaRow("Fallback quota", settings.gst_fallback_model, status),
     ...serviceRow("TMDB", settings.tmdb_api_key_configured ? "ok" : "muted",
       settings.tmdb_api_key_configured ? "Configured" : "Not configured", ""),
   );

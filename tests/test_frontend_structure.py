@@ -92,6 +92,14 @@ class FrontendStructureTests(unittest.TestCase):
         self.assertIn("/api/test-connection", scripts)
         self.assertIn("/api/gemini-models", scripts)
 
+    def test_dashboard_shows_quota_per_model_and_the_active_model(self):
+        scripts = read_scripts()
+
+        self.assertIn("model_quota_pauses", scripts)
+        self.assertIn('"Primary quota"', scripts)
+        self.assertIn('"Fallback quota"', scripts)
+        self.assertIn("Model: ${model}", scripts)
+
     def test_logs_have_clear_button(self):
         self.assertIn('id="clear-logs"', view_section(read_html(), "logs"))
         self.assertIn("/api/logs/clear", read_scripts())

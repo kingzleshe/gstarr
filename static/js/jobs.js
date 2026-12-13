@@ -1,5 +1,6 @@
 // Rendering for translation jobs, shared by the dashboard and the queue view.
 import { basename, dirname, formatBytes, formatDateTime } from "./format.js";
+import { store } from "./store.js";
 import { h, icon, pairPill } from "./ui.js";
 
 export const QUEUE_STATES = ["pending", "processing", "deferred", "done", "failed"];
@@ -12,17 +13,29 @@ export const STATE_LABELS = {
   failed: "Failed",
 };
 
+/** The model the queue chose for this attempt, labelled with its configured role. */
+function modelFact(job) {
+  const model = job.gst_model;
+  if (!model) return null;
+  const settings = store.status?.settings || {};
+  const role = model === settings.gst_model ? "primary" : model === settings.gst_fallback_model ? "fallback" : "";
+  return `Model: ${model}${role ? ` (${role})` : ""}`;
+}
+
 function progressBlock(job) {
   const since = job.started_at || job.created_at;
   const facts = [];
   if (job.progress_checkpoint) facts.push(`Translator checkpoint: line ${job.progress_checkpoint}`);
   if (job.partial_bytes) facts.push(`Partial output: ${formatBytes(job.partial_bytes)}`);
+  if (!facts.length) facts.push("Waiting for Gemini response…");
+  const model = modelFact(job);
+  if (model) facts.unshift(model);
   return h("div", { class: "progress" },
     h("div", { class: "progress-track" }, h("div", { class: "progress-bar" })),
     h("div", { class: "progress-meta" },
       h("strong", { text: job.stage || "Working" }),
       since && h("span", { class: "muted" }, "Running for ", h("span", { dataset: { since } }))),
-    h("div", { class: "muted" }, facts.length ? facts.join(" · ") : "Waiting for Gemini response…"));
+    h("div", { class: "muted" }, facts.join(" · ")));
 }
 
 function metaLine(job, state) {

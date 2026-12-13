@@ -45,6 +45,14 @@ The console shows the expiry in the browser's local time and explains that
 cancelling failed jobs does not lift the pause. Provider error details are not
 included in this field.
 
+Both also include `model_quota_pauses`: each model whose own daily quota is
+exhausted, mapped to when it may be used again (Unix seconds), for example
+`{"gemini-3.8-flash": 1790355039.786}`; `{}` when every model has quota. The
+dashboard shows one quota row for the primary and one for the fallback model.
+
+Jobs in `processing` carry `gst_model`, the model the queue chose for the
+current translation attempt; the console shows it on the running job.
+
 ## GET /api/settings
 
 Returns current app settings. Configured secret fields are returned as
