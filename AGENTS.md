@@ -2,9 +2,9 @@
 
 ## Runtime Environment
 
-- The service runs in Docker on `192.168.1.1`, with container name `gemini-srt-translator-bazarr` and web port `6789`.
+- The service runs in Docker on `192.168.1.1`, with container name `gstarr` and web port `6789`.
 - SSH command: `ssh root@192.168.1.1`. Run SSH connections to the device outside the sandbox, subject to the current tool permission settings.
-- Service data directory on the host: `/opt/docker/gemini-srt-translator-bazarr`.
+- Service data directory on the host: `/opt/docker/gstarr`.
 - Queue directory on the host: `/opt/docker/bazarr/postprocess/queue`, mapped to `/queue` in the container.
 - Bazarr enqueue script: `/opt/docker/bazarr/postprocess/gst_enqueue.sh`.
 
