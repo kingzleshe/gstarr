@@ -1,4 +1,7 @@
 # 2026-12-17
+- Fixed translated jobs being marked failed when Bazarr was slow or unreachable
+  during the rescan after a translation. The rescan now waits up to 180 seconds,
+  and a failure is logged as a warning because the subtitle is already written.
 - Renamed the project to Gstarr. The image, container, Compose service, and
   default state directory are now `ghcr.io/kingzleshe/gstarr`, `gstarr`, and
   `/opt/docker/gstarr`. Queue files, `GST_*` variables, and the enqueue script

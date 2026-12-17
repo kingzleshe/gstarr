@@ -7,6 +7,10 @@ from typing import Any
 from .config import enabled_source_languages, enabled_target_languages
 from .http import HTTPClient, first_data
 
+# Bazarr answers scan-disk only after scanning the whole series, which can take
+# longer than an ordinary API call.
+SCAN_TIMEOUT_SECONDS = 180
+
 
 def refresh_bazarr(job: dict[str, Any], http: HTTPClient, bazarr_url: str, api_key: str) -> None:
     headers = {"X-API-KEY": api_key}
@@ -17,6 +21,7 @@ def refresh_bazarr(job: dict[str, Any], http: HTTPClient, bazarr_url: str, api_k
             f"{bazarr_url}/api/series",
             params={"seriesid": str(job["series_id"]), "action": "scan-disk"},
             headers=headers,
+            timeout=SCAN_TIMEOUT_SECONDS,
         )
     elif media_type == "movie" and job.get("media_id"):
         http.request_json(
@@ -24,10 +29,17 @@ def refresh_bazarr(job: dict[str, Any], http: HTTPClient, bazarr_url: str, api_k
             f"{bazarr_url}/api/movies",
             params={"radarrid": str(job["media_id"]), "action": "scan-disk"},
             headers=headers,
+            timeout=SCAN_TIMEOUT_SECONDS,
         )
     else:
         taskid = "series_full_scan_subtitles" if media_type == "series" else "movies_full_scan_subtitles"
-        http.request_json("POST", f"{bazarr_url}/api/system/tasks", params={"taskid": taskid}, headers=headers)
+        http.request_json(
+            "POST",
+            f"{bazarr_url}/api/system/tasks",
+            params={"taskid": taskid},
+            headers=headers,
+            timeout=SCAN_TIMEOUT_SECONDS,
+        )
 
 
 def read_bazarr_api_key(config_path: str) -> str:

@@ -23,7 +23,7 @@ Copy `.env.example` to `.env` and edit values for your host.
 | `GST_RETRY_BATCH_SIZE` | No | `300` | Smaller batch used only after a subtitle line-count/content error. Set `0` to disable. |
 | `GST_TARGET_LANGUAGE` | No | `Simplified Chinese` | Legacy fallback when a job has no target language. |
 | `WORKER_SLEEP_SECONDS` | No | `15` | Delay between queue polling cycles. |
-| `HTTP_TIMEOUT_SECONDS` | No | `20` | Timeout for Bazarr and TMDB HTTP calls. |
+| `HTTP_TIMEOUT_SECONDS` | No | `20` | Timeout for Bazarr and TMDB HTTP calls. The Bazarr rescan after a translation waits at least 180 seconds. |
 
 The Docker web port is fixed as `6789:6789` in `docker-compose.yml` so the
 container listen port and host port stay aligned.

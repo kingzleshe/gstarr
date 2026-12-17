@@ -158,7 +158,11 @@ def process_job(
     status = DEFAULT_ATTEMPT.run(job, description, settings)
     if status_callback:
         status_callback("Refreshing Bazarr")
-    refresh_bazarr(job, http=http, bazarr_url=settings["bazarr_url"], api_key=settings["bazarr_api_key"])
+    try:
+        refresh_bazarr(job, http=http, bazarr_url=settings["bazarr_url"], api_key=settings["bazarr_api_key"])
+    except Exception as exc:
+        # The target subtitle is already written; Bazarr finds it on its next scan.
+        logging.warning("Bazarr refresh failed after translation; the subtitle was kept: %s: %s", type(exc).__name__, exc)
     return status
 
 

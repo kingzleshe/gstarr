@@ -4,9 +4,10 @@ import os
 import tempfile
 import time
 import unittest
+import urllib.error
 import zipfile
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import worker
 from gst_worker import (
@@ -28,14 +29,16 @@ class FakeHTTP:
     def __init__(self, responses=None):
         self.responses = responses or {}
         self.calls = []
+        self.timeouts = []
 
     def get_json(self, url, params=None, headers=None):
         self.calls.append(("GET", url, params or {}, headers or {}))
         key = (url, tuple(sorted((params or {}).items())))
         return self.responses[key]
 
-    def request_json(self, method, url, params=None, headers=None):
+    def request_json(self, method, url, params=None, headers=None, timeout=None):
         self.calls.append((method, url, params or {}, headers or {}))
+        self.timeouts.append(timeout)
         return {"ok": True}
 
 
@@ -279,5 +282,52 @@ class TestWorkerIntegrationsTests(unittest.TestCase):
                 ("PATCH", "http://bazarr:6767/api/movies", {"radarrid": "781", "action": "scan-disk"}, {"X-API-KEY": "bazarr-key"}),
             ],
         )
+        self.assertEqual(http.timeouts, [gst_bazarr.SCAN_TIMEOUT_SECONDS] * 2)
+
+
+    def test_http_client_timeout_override_only_extends_the_default(self):
+        with patch("gst_worker.http.urllib.request.urlopen") as urlopen:
+            urlopen.return_value.__enter__.return_value.read.return_value = b""
+            client = gst_http.HTTPClient(timeout=20)
+            client.request_json("GET", "http://bazarr:6767/api/system/status")
+            client.request_json("PATCH", "http://bazarr:6767/api/series", timeout=180)
+            gst_http.HTTPClient(timeout=300).request_json("PATCH", "http://bazarr:6767/api/series", timeout=180)
+
+        self.assertEqual([call.kwargs["timeout"] for call in urlopen.call_args_list], [20, 180, 300])
+
+
+    def test_failed_bazarr_refresh_keeps_the_job_translated(self):
+        settings = {
+            "bazarr_url": "http://bazarr:6767",
+            "bazarr_api_key": "bazarr-key",
+            "tmdb_api_key": "",
+            "gst_model": "primary",
+        }
+        errors = (
+            TimeoutError("timed out"),
+            urllib.error.HTTPError("http://bazarr:6767/api/series", 500, "Server Error", {}, None),
+            json.JSONDecodeError("Expecting value", "<html>", 0),
+        )
+        for error in errors:
+            with self.subTest(error=type(error).__name__), tempfile.TemporaryDirectory() as tmp:
+                subtitle = Path(tmp) / "Show.en.srt"
+                subtitle.write_text("1\n00:00:00,000 --> 00:00:01,000\nHello\n", encoding="utf-8")
+                job = {
+                    "media_type": "series",
+                    "series_id": "257",
+                    "subtitle_path": str(subtitle),
+                    "output_path": str(Path(tmp) / "Show.zh.srt"),
+                }
+                http = FakeHTTP()
+                http.request_json = Mock(side_effect=error)
+                with patch("worker.build_tmdb_description", return_value=""), \
+                        patch.object(worker.DEFAULT_ATTEMPT, "run", return_value="translated"), \
+                        self.assertLogs(level="WARNING") as logs:
+                    status = worker.process_job(job, settings, gst_http.MemoryCache(), http)
+
+                self.assertEqual(status, "translated")
+                http.request_json.assert_called_once()
+                self.assertIn("Bazarr refresh failed", logs.output[0])
+                self.assertNotIn("bazarr-key", logs.output[0])
 
 

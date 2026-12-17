@@ -187,9 +187,10 @@ fields.
    are blocked until the first model's pause expires, or until the settings
    name a model whose quota is not exhausted.
    Content line-count errors alone retry with the smaller batch size.
-7. On success, the job moves to `done`.
-8. The worker refreshes Bazarr with `scan-disk`; if item IDs are missing, it
-   falls back to full subtitle scan tasks.
+7. After translating, the worker refreshes Bazarr with `scan-disk`; if item IDs
+   are missing, it falls back to full subtitle scan tasks. A failed refresh is
+   logged as a warning and does not fail the job.
+8. On success, the job moves to `done`.
 
 ## Path Model
 

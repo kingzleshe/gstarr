@@ -85,6 +85,11 @@ PATCH /api/movies?radarrid=<radarr_id>&action=scan-disk
 If an item ID is missing, it falls back to Bazarr's full subtitle scan task for
 series or movies.
 
+Bazarr answers only after the scan, so this request waits up to 180 seconds, or
+`HTTP_TIMEOUT_SECONDS` if that is longer. If it still fails, the worker logs a
+warning and the job stays successful: the subtitle is already written, and Bazarr
+picks it up on its next scan.
+
 ### Daily quota and cancellation
 
 Pending and deferred jobs have a Cancel button in the queue view. Cancellation removes the queued request without deleting subtitle files.
