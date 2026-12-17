@@ -1,3 +1,10 @@
+# 2026-12-17
+- Renamed the project to Gstarr. The image, container, Compose service, and
+  default state directory are now `ghcr.io/kingzleshe/gstarr`, `gstarr`, and
+  `/opt/docker/gstarr`. Queue files, `GST_*` variables, and the enqueue script
+  are unchanged. Backups created under the old name cannot be imported. See
+  "Upgrading from the old name" in the README before updating.
+
 # 2026-12-11
 - Changed the default model to `gemini-3.8-flash` and the default fallback
   model to `gemini-3.5-flash-lite`, since `gemini-4-hydrogen` often returns

@@ -486,7 +486,7 @@ class ConsoleHandler(BaseHTTPRequestHandler):
 def start_web_server(ctx: dict[str, Any], host: str, port: int) -> None:
     server = ThreadingHTTPServer((host, port), ConsoleHandler)
     server.ctx = ctx  # type: ignore[attr-defined]
-    logging.info("Gemini SRT Translator for Bazarr listening on http://%s:%s", host, port)
+    logging.info("Gstarr listening on http://%s:%s", host, port)
     server.serve_forever()
 
 

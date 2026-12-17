@@ -12,7 +12,7 @@ from typing import Any
 BACKUP_RETENTION_DAYS = 30
 SCHEDULED_BACKUP_INTERVAL_DAYS = 7
 SECONDS_PER_DAY = 86400
-SUPPORTED_BACKUP_APPS = {"gemini-srt-translator-bazarr", "bazarr-gemini-srt-worker"}
+APP_NAME = "gstarr"
 
 
 def backup_info(path: Path) -> dict[str, Any]:
@@ -63,7 +63,7 @@ def newest_backup_mtime(state_dir: str, reason: str | None = None) -> float | No
     backup_dir = Path(state_dir) / "backups"
     if not backup_dir.exists():
         return None
-    pattern = f"gemini-srt-translator-bazarr-{reason}-*.zip" if reason else "*.zip"
+    pattern = f"{APP_NAME}-{reason}-*.zip" if reason else "*.zip"
     mtimes = [path.stat().st_mtime for path in backup_dir.glob(pattern)]
     return max(mtimes) if mtimes else None
 
@@ -80,14 +80,14 @@ def create_backup(
     backup_dir.mkdir(parents=True, exist_ok=True)
     created_at = int(time.time() if now is None else now)
     stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(created_at))
-    backup_path = backup_dir / f"gemini-srt-translator-bazarr-{reason}-{stamp}.zip"
+    backup_path = backup_dir / f"{APP_NAME}-{reason}-{stamp}.zip"
     counter = 1
     while backup_path.exists():
-        backup_path = backup_dir / f"gemini-srt-translator-bazarr-{reason}-{stamp}-{counter}.zip"
+        backup_path = backup_dir / f"{APP_NAME}-{reason}-{stamp}-{counter}.zip"
         counter += 1
 
     metadata = {
-        "app": "gemini-srt-translator-bazarr",
+        "app": APP_NAME,
         "reason": reason,
         "created_at": created_at,
         "contents": ["config/config.json", "postprocess/targets.json"],
@@ -137,7 +137,7 @@ def restore_backup_archive(
         with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
             metadata = _read_json_member(archive, "backup.json")
             app_name = str(metadata.get("app") or "")
-            if app_name and app_name not in SUPPORTED_BACKUP_APPS:
+            if app_name and app_name != APP_NAME:
                 raise ValueError("backup was created by a different app")
             config = _read_json_member(archive, "config/config.json")
             targets = _read_json_member(archive, "postprocess/targets.json")

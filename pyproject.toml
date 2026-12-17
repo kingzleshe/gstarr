@@ -1,7 +1,7 @@
 [project]
-name = "gemini-srt-translator-bazarr"
+name = "gstarr"
 version = "0.0.0"
-description = "Bazarr companion worker for gemini-srt-translator"
+description = "Gemini subtitle translation for Bazarr"
 requires-python = ">=3.12,<3.16"
 dependencies = [
     "gemini-srt-translator>=3.8.1,<4",

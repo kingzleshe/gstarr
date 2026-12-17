@@ -34,7 +34,7 @@ async function switchView({ view, param }) {
   });
   document.getElementById("view-title").textContent = def.title;
   document.getElementById("view-subtitle").textContent = def.subtitle;
-  document.title = `${def.title} · GST Bazarr`;
+  document.title = `${def.title} · Gstarr`;
 
   try {
     if (!initialized.has(view)) {

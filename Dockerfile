@@ -2,7 +2,7 @@ FROM python:3.15-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.10 /uv /uvx /bin/
 
-LABEL org.opencontainers.image.title="Gemini SRT Translator for Bazarr" \
+LABEL org.opencontainers.image.title="Gstarr" \
       org.opencontainers.image.description="A Bazarr companion app that translates configured source subtitles with gemini-srt-translator." \
       org.opencontainers.image.licenses="MIT"
 

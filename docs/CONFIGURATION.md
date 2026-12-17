@@ -13,11 +13,11 @@ Copy `.env.example` to `.env` and edit values for your host.
 | `BAZARR_URL` | Yes | `http://bazarr:6767` | Bazarr base URL from inside the worker container. |
 | `BAZARR_API_KEY` | No | empty | If empty, the worker tries app settings, then Bazarr `config.yaml`. |
 | `INSTALL_FFMPEG` | No | `false` | Optional local image build flag. Leave false when Bazarr extracts subtitles. |
-| `GST_BAZARR_IMAGE` | No | `ghcr.io/kingzleshe/gemini-srt-translator-bazarr:latest` | Image used by `docker compose pull` and `docker compose up`. |
+| `GST_BAZARR_IMAGE` | No | `ghcr.io/kingzleshe/gstarr:latest` | Image used by `docker compose pull` and `docker compose up`. |
 | `MEDIA_ROOT` | Yes | `/mnt/data` | Host media directory mounted as `/media`. |
 | `BAZARR_CONFIG_DIR` | Yes | `/opt/docker/bazarr/config` | Host Bazarr config directory. |
 | `BAZARR_POSTPROCESS_DIR` | Yes | `/opt/docker/bazarr/postprocess` | Shared post-processing and queue directory. |
-| `WORKER_STATE_DIR` | Yes | `/opt/docker/gemini-srt-translator-bazarr` | Worker state, config, logs, and cache. |
+| `WORKER_STATE_DIR` | Yes | `/opt/docker/gstarr` | Worker state, config, logs, and cache. |
 | `GST_MODEL` | No | `gemini-3.8-flash` | Model passed to `gst translate --model`. |
 | `GST_BATCH_SIZE` | No | `500` | Batch size passed to `gst translate --batch-size`. |
 | `GST_RETRY_BATCH_SIZE` | No | `300` | Smaller batch used only after a subtitle line-count/content error. Set `0` to disable. |
@@ -54,20 +54,20 @@ Equivalent `docker run` skeleton:
 
 ```bash
 docker run -d \
-  --name gemini-srt-translator-bazarr \
+  --name gstarr \
   --restart unless-stopped \
   -p 6789:6789 \
   -v /mnt/data:/media \
   -v /opt/docker/bazarr/config:/bazarr-config:ro \
   -v /opt/docker/bazarr/postprocess:/bazarr-postprocess \
-  -v /opt/docker/gemini-srt-translator-bazarr:/state \
+  -v /opt/docker/gstarr:/state \
   -v /opt/docker/bazarr/postprocess/queue:/queue \
-  ghcr.io/kingzleshe/gemini-srt-translator-bazarr:latest
+  ghcr.io/kingzleshe/gstarr:latest
 ```
 
 This starts with default settings. Open the web console to enter Bazarr, Gemini,
 and TMDB settings. If you want to preload environment variables, create the env
-file first and add `--env-file /opt/docker/gemini-srt-translator-bazarr/.env`
+file first and add `--env-file /opt/docker/gstarr/.env`
 to the command.
 
 When `BAZARR_URL` points to another container by name, add `--network` so Docker
@@ -87,8 +87,8 @@ docker compose up -d
 For non-Compose deployments:
 
 ```bash
-docker pull ghcr.io/kingzleshe/gemini-srt-translator-bazarr:latest
-docker rm -f gemini-srt-translator-bazarr 2>/dev/null || true
+docker pull ghcr.io/kingzleshe/gstarr:latest
+docker rm -f gstarr 2>/dev/null || true
 # run the docker run command again with the same env and volume options
 ```
 
@@ -201,7 +201,7 @@ scheduled backup every 7 days and deletes backup zip files older than 30 days.
 It writes zip archives to:
 
 ```text
-/opt/docker/gemini-srt-translator-bazarr/backups
+/opt/docker/gstarr/backups
 ```
 
 Each zip contains:
@@ -220,10 +220,10 @@ backup first and does not restore queue files, logs, or caches.
 For a full personal deployment backup, also back up:
 
 ```bash
-/opt/docker/gemini-srt-translator-bazarr/.env
-/opt/docker/gemini-srt-translator-bazarr/config.json
+/opt/docker/gstarr/.env
+/opt/docker/gstarr/config.json
 /opt/docker/bazarr/postprocess/targets.json
-/opt/docker/gemini-srt-translator-bazarr/backups
+/opt/docker/gstarr/backups
 ```
 
 `/state/logs` and `/queue` are useful for troubleshooting but are runtime state,

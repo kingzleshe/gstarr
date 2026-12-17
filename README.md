@@ -1,7 +1,11 @@
-# Gemini SRT Translator for Bazarr
+# Gstarr
 
-A small Docker sidecar for Bazarr that turns extracted subtitle files into
-gemini-srt-translator jobs.
+Gemini subtitle translation for Bazarr: a small Docker sidecar that turns
+extracted SRT files into gemini-srt-translator jobs.
+
+The name is GST (Gemini SRT Translator) plus the *arr suffix. The project was
+previously called `gemini-srt-translator-bazarr`; see
+[Upgrading from the old name](#upgrading-from-the-old-name).
 
 The worker is designed for media servers where Bazarr can already extract or
 index source subtitles, but the final translated subtitles still need to be
@@ -49,7 +53,7 @@ Bazarr custom post-processing
         |
         | writes queue JSON
         v
-Gemini SRT Translator for Bazarr
+Gstarr
         |
         | gst translate -i input.<source>.srt -l target -o output.<target>.srt
         v
@@ -74,7 +78,7 @@ Bazarr sees the new local subtitle
 The default image is published to GitHub Container Registry:
 
 ```text
-ghcr.io/kingzleshe/gemini-srt-translator-bazarr:latest
+ghcr.io/kingzleshe/gstarr:latest
 ```
 
 The image is published for `linux/amd64` and `linux/arm64`, including Raspberry
@@ -90,18 +94,18 @@ docker compose up -d
 For a direct Docker install without Compose:
 
 ```bash
-docker pull ghcr.io/kingzleshe/gemini-srt-translator-bazarr:latest
-docker rm -f gemini-srt-translator-bazarr 2>/dev/null || true
+docker pull ghcr.io/kingzleshe/gstarr:latest
+docker rm -f gstarr 2>/dev/null || true
 docker run -d \
-  --name gemini-srt-translator-bazarr \
+  --name gstarr \
   --restart unless-stopped \
   -p 6789:6789 \
   -v /mnt/data:/media \
   -v /opt/docker/bazarr/config:/bazarr-config:ro \
   -v /opt/docker/bazarr/postprocess:/bazarr-postprocess \
-  -v /opt/docker/gemini-srt-translator-bazarr:/state \
+  -v /opt/docker/gstarr:/state \
   -v /opt/docker/bazarr/postprocess/queue:/queue \
-  ghcr.io/kingzleshe/gemini-srt-translator-bazarr:latest
+  ghcr.io/kingzleshe/gstarr:latest
 ```
 
 The container already defaults to `/state`, `/queue`,
@@ -111,11 +115,11 @@ Open `http://<docker-host>:6789/` and enter the Bazarr, Gemini, and TMDB
 settings in the web console.
 
 If you prefer to seed values from a file, create
-`/opt/docker/gemini-srt-translator-bazarr/.env` first, then add this option to
+`/opt/docker/gstarr/.env` first, then add this option to
 the `docker run` command:
 
 ```bash
---env-file /opt/docker/gemini-srt-translator-bazarr/.env
+--env-file /opt/docker/gstarr/.env
 ```
 
 If `BAZARR_URL` uses a container hostname such as `http://bazarr:6767`, attach
@@ -123,13 +127,30 @@ this container to the same Docker network as Bazarr, for example with
 `--network <bazarr-network>`. Otherwise set `BAZARR_URL` to a LAN URL such as
 `http://192.168.1.10:6767`.
 
+### Upgrading from the old name
+
+Images are published to `ghcr.io/kingzleshe/gstarr`; the old image name no
+longer receives updates. The old container uses the same port and queue, so
+remove it before starting the new one:
+
+```bash
+docker rm -f gemini-srt-translator-bazarr
+```
+
+The default state directory is now `/opt/docker/gstarr`. To keep existing
+settings, move the old directory there while the container is stopped, or keep
+using the old path through `WORKER_STATE_DIR` in `.env` (or the `/state` mount
+with `docker run`). If `.env` sets `GST_BAZARR_IMAGE`, point it at the new image.
+
+Backup archives created under the old name cannot be imported.
+
 ## Quick Start
 
 Clone or copy this project to the Docker host, for example:
 
 ```bash
-sudo mkdir -p /opt/docker/gemini-srt-translator-bazarr
-cd /opt/docker/gemini-srt-translator-bazarr
+sudo mkdir -p /opt/docker/gstarr
+cd /opt/docker/gstarr
 ```
 
 Create the environment file:
@@ -197,7 +218,7 @@ Backups` flow. It also creates a scheduled backup every 7 days and removes
 backup archives older than 30 days. Backup archives are written to:
 
 ```text
-/opt/docker/gemini-srt-translator-bazarr/backups
+/opt/docker/gstarr/backups
 ```
 
 They include:
@@ -216,9 +237,9 @@ Also back up `.env` separately because it is Docker deployment configuration and
 is not mounted inside the worker container:
 
 ```bash
-tar -czf gemini-srt-translator-bazarr-backup.tgz \
-  /opt/docker/gemini-srt-translator-bazarr/.env \
-  /opt/docker/gemini-srt-translator-bazarr/config.json \
+tar -czf gstarr-backup.tgz \
+  /opt/docker/gstarr/.env \
+  /opt/docker/gstarr/config.json \
   /opt/docker/bazarr/postprocess/targets.json
 ```
 

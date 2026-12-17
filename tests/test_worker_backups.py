@@ -56,14 +56,14 @@ class TestWorkerBackupsTests(unittest.TestCase):
 
             self.assertTrue(Path(backup["path"]).exists())
             self.assertEqual(backup["name"], Path(backup["path"]).name)
-            self.assertTrue(backup["name"].startswith("gemini-srt-translator-bazarr-manual-"))
+            self.assertTrue(backup["name"].startswith("gstarr-manual-"))
             with zipfile.ZipFile(backup["path"]) as archive:
                 self.assertEqual(
                     sorted(archive.namelist()),
                     ["backup.json", "config/config.json", "postprocess/targets.json"],
                 )
                 metadata = json.loads(archive.read("backup.json").decode("utf-8"))
-            self.assertEqual(metadata["app"], "gemini-srt-translator-bazarr")
+            self.assertEqual(metadata["app"], "gstarr")
             self.assertEqual(metadata["reason"], "manual")
 
 
@@ -93,7 +93,7 @@ class TestWorkerBackupsTests(unittest.TestCase):
 
             payload = io.BytesIO()
             with zipfile.ZipFile(payload, "w") as archive:
-                archive.writestr("backup.json", '{"app":"gemini-srt-translator-bazarr"}')
+                archive.writestr("backup.json", '{"app":"gstarr"}')
                 archive.writestr("config/config.json", '{"gemini_api_key":"new"}')
                 archive.writestr("postprocess/targets.json", '{"target_languages":[{"code":"en"}]}')
 
@@ -106,7 +106,7 @@ class TestWorkerBackupsTests(unittest.TestCase):
             )
 
             self.assertEqual(result["imported"], ["config/config.json", "postprocess/targets.json"])
-            self.assertTrue(result["pre_import_backup"]["name"].startswith("gemini-srt-translator-bazarr-pre-import-"))
+            self.assertTrue(result["pre_import_backup"]["name"].startswith("gstarr-pre-import-"))
             self.assertEqual(json.loads(config_path.read_text(encoding="utf-8"))["gemini_api_key"], "new")
             self.assertEqual(json.loads(targets_path.read_text(encoding="utf-8"))["target_languages"][0]["code"], "en")
 

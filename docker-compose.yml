@@ -1,16 +1,16 @@
-name: gemini-srt-translator-bazarr
+name: gstarr
 
 services:
-  gemini-srt-translator-bazarr:
+  gstarr:
     build:
       context: .
       args:
         INSTALL_FFMPEG: ${INSTALL_FFMPEG:-false}
-    image: ${GST_BAZARR_IMAGE:-ghcr.io/kingzleshe/gemini-srt-translator-bazarr:latest}
-    container_name: gemini-srt-translator-bazarr
+    image: ${GST_BAZARR_IMAGE:-ghcr.io/kingzleshe/gstarr:latest}
+    container_name: gstarr
     restart: unless-stopped
     labels:
-      org.opencontainers.image.title: "Gemini SRT Translator for Bazarr"
+      org.opencontainers.image.title: "Gstarr"
       org.opencontainers.image.description: "A Bazarr companion app that translates configured source subtitles with gemini-srt-translator."
       org.opencontainers.image.licenses: "MIT"
     env_file:
@@ -44,5 +44,5 @@ services:
       - ${MEDIA_ROOT:-/mnt/data}:/media
       - ${BAZARR_CONFIG_DIR:-/opt/docker/bazarr/config}:/bazarr-config:ro
       - ${BAZARR_POSTPROCESS_DIR:-/opt/docker/bazarr/postprocess}:/bazarr-postprocess
-      - ${WORKER_STATE_DIR:-/opt/docker/gemini-srt-translator-bazarr}:/state
+      - ${WORKER_STATE_DIR:-/opt/docker/gstarr}:/state
       - ${BAZARR_POSTPROCESS_DIR:-/opt/docker/bazarr/postprocess}/queue:/queue

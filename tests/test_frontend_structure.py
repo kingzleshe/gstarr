@@ -154,7 +154,7 @@ class DeploymentConfigTests(unittest.TestCase):
         env_example = (ROOT / ".env.example").read_text(encoding="utf-8")
         worker_py = (ROOT / "worker.py").read_text(encoding="utf-8")
 
-        self.assertIn("name: gemini-srt-translator-bazarr", compose)
+        self.assertIn("name: gstarr", compose)
         self.assertIn("WEB_PORT: 6789", compose)
         self.assertIn("- 6789:6789", compose)
         self.assertNotIn("WEB_PORT=", env_example)
@@ -166,10 +166,10 @@ class DeploymentConfigTests(unittest.TestCase):
         compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
         env_example = (ROOT / ".env.example").read_text(encoding="utf-8")
 
-        self.assertIn("${WORKER_STATE_DIR:-/opt/docker/gemini-srt-translator-bazarr}:/state", compose)
-        self.assertNotIn("${WORKER_STATE_DIR:-/opt/docker/gemini-srt-translator-bazarr/state}:/state", compose)
-        self.assertIn("WORKER_STATE_DIR=/opt/docker/gemini-srt-translator-bazarr", env_example)
-        self.assertNotIn("WORKER_STATE_DIR=/opt/docker/gemini-srt-translator-bazarr/state", env_example)
+        self.assertIn("${WORKER_STATE_DIR:-/opt/docker/gstarr}:/state", compose)
+        self.assertNotIn("${WORKER_STATE_DIR:-/opt/docker/gstarr/state}:/state", compose)
+        self.assertIn("WORKER_STATE_DIR=/opt/docker/gstarr", env_example)
+        self.assertNotIn("WORKER_STATE_DIR=/opt/docker/gstarr/state", env_example)
 
     def test_queue_mount_is_outside_worker_state_mount(self):
         compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
