@@ -251,7 +251,7 @@ In Bazarr, enable `Settings -> Subtitles -> Use Custom Post-Processing` and use
 this command:
 
 ```bash
-/config/postprocess/gst_enqueue.sh "{{episode}}" "{{subtitles}}" "{{subtitles_language_code2}}" "{{provider}}" "{{series_id}}" "{{episode_id}}" 2>&1
+/config/postprocess/gst_enqueue.sh "{{episode}}" "{{subtitles}}" "{{subtitles_language_code2}}" "{{provider}}" "{{series_id}}" "{{episode_id}}"
 ```
 
 The enqueue script intentionally accepts only:

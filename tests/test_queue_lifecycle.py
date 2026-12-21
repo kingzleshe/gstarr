@@ -97,21 +97,40 @@ class QueueLifecycleTests(unittest.TestCase):
         self.assertTrue(restarted.process_once(lambda job, status: "translated"))
         self.assertEqual(self.snapshot()["counts"]["done"], 1)
 
-    def test_bazarr_embedded_python_admission_matches_worker_file_protocol(self):
-        # Execute the producer payload without requiring Bash on Windows.
+    def run_bazarr_producer(self, *media_args):
+        # Execute the producer payload without requiring Bash on Windows; the
+        # script hands it the arguments that follow Bazarr's provider argument.
         script = (Path(__file__).resolve().parents[1] / "bazarr-postprocess" / "gst_enqueue.sh").read_text(encoding="utf-8")
-        payload = script.split("python3 - <<'PY'\n", 1)[1].rsplit("\nPY", 1)[0]
+        payload = script.split("python3 - \"${@:5}\" <<'PY'\n", 1)[1].rsplit("\nPY", 1)[0]
         environment = {
             **os.environ, "QUEUE_DIR": self.queue_dir,
             "TARGETS_FILE": str(self.root / "targets.json"),
             "SUBTITLE_PATH": str(self.source), "VIDEO_PATH": str(self.root / "movie.mkv"),
-            "LANGUAGE": "en", "PROVIDER": "embeddedsubtitles", "SERIES_ID": "",
-            "MEDIA_ID": "", "MEDIA_TYPE": "movie",
+            "LANGUAGE": "en", "PROVIDER": "embeddedsubtitles",
         }
+        return subprocess.run([sys.executable, "-", *media_args], input=payload, env=environment,
+                              text=True, capture_output=True, check=True)
 
+    def test_bazarr_producer_reads_media_ids_from_every_bazarr_argument_shape(self):
+        cases = {
+            "shell, movie": (("", "791"), ("movie", "", "791")),
+            "shell, episode": (("327", "15119"), ("series", "327", "15119")),
+            # Bazarr 1.6 drops the empty series ID and passes 2>&1 literally.
+            "no shell, movie": (("824", "2>&1"), ("movie", "", "824")),
+            "no shell, episode": (("327", "15119", "2>&1"), ("series", "327", "15119")),
+            "no IDs": ((), ("movie", "", "")),
+        }
+        for name, (media_args, expected) in cases.items():
+            with self.subTest(name):
+                for path in Path(self.queue_dir, "pending").glob("*.json"):
+                    path.unlink()
+                self.run_bazarr_producer(*media_args)
+                job = self.snapshot()["pending"][0]
+                self.assertEqual((job["media_type"], job["series_id"], job["media_id"]), expected)
+
+    def test_bazarr_embedded_python_admission_matches_worker_file_protocol(self):
         def run_producer():
-            return subprocess.run([sys.executable, "-"], input=payload, env=environment,
-                                  text=True, capture_output=True, check=True)
+            return self.run_bazarr_producer("", "")
 
         run_producer()
         job_id = self.snapshot()["pending"][0]["job_id"]

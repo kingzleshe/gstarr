@@ -5,8 +5,6 @@ VIDEO_PATH="${1:-}"
 SUBTITLE_PATH="${2:-}"
 LANGUAGE="${3:-}"
 PROVIDER="${4:-}"
-SERIES_ID="${5:-}"
-MEDIA_ID="${6:-}"
 QUEUE_DIR="${GST_QUEUE_DIR:-/config/postprocess/queue}"
 TARGETS_FILE="${GST_TARGETS_FILE:-/config/postprocess/targets.json}"
 
@@ -20,18 +18,30 @@ if [ "$provider_lc" != "embeddedsubtitles" ]; then
   exit 0
 fi
 
-MEDIA_TYPE="movie"
-if [ -n "$SERIES_ID" ]; then
-  MEDIA_TYPE="series"
-fi
-
-export VIDEO_PATH SUBTITLE_PATH LANGUAGE PROVIDER SERIES_ID MEDIA_ID MEDIA_TYPE QUEUE_DIR TARGETS_FILE
-python3 - <<'PY'
+export VIDEO_PATH SUBTITLE_PATH LANGUAGE PROVIDER QUEUE_DIR TARGETS_FILE
+# The media IDs go to Python as arguments: their position depends on the Bazarr version.
+python3 - "${@:5}" <<'PY'
 import json
 import os
 import pathlib
 import hashlib
+import re
+import sys
 import time
+
+# Bazarr 1.6+ runs the command without a shell and drops placeholders that are
+# empty, so a movie (no series ID) arrives as "<radarr id>" alone and a trailing
+# "2>&1" arrives as a literal argument. Older Bazarr passed "" "<radarr id>".
+media_args = list(sys.argv[1:])
+while media_args and re.fullmatch(r"\d*>>?&?\d*", media_args[-1]):
+    media_args.pop()
+if len(media_args) >= 2:
+    series_id, media_id = media_args[0], media_args[1]
+elif media_args:
+    series_id, media_id = "", media_args[0]
+else:
+    series_id, media_id = "", ""
+media_type = "series" if series_id else "movie"
 
 queue = pathlib.Path(os.environ["QUEUE_DIR"])
 try:
@@ -116,9 +126,9 @@ for target in enabled(targets):
         "target_code": code,
         "target_language": language,
         "provider": os.environ["PROVIDER"],
-        "series_id": os.environ["SERIES_ID"],
-        "media_id": os.environ["MEDIA_ID"],
-        "media_type": os.environ["MEDIA_TYPE"],
+        "series_id": series_id,
+        "media_id": media_id,
+        "media_type": media_type,
     }
     tmp.write_text(json.dumps(job, ensure_ascii=False), encoding="utf-8")
     tmp.replace(pending)

@@ -20,12 +20,14 @@ Settings -> Subtitles -> Use Custom Post-Processing
 Use this command:
 
 ```bash
-/config/postprocess/gst_enqueue.sh "{{episode}}" "{{subtitles}}" "{{subtitles_language_code2}}" "{{provider}}" "{{series_id}}" "{{episode_id}}" 2>&1
+/config/postprocess/gst_enqueue.sh "{{episode}}" "{{subtitles}}" "{{subtitles_language_code2}}" "{{provider}}" "{{series_id}}" "{{episode_id}}"
 ```
 
-Bazarr's post-processing command field requires careful quoting. Keep each
-placeholder in double quotes, and keep `2>&1` at the end so output is captured
-in Bazarr logs.
+Keep each placeholder in double quotes. Bazarr 1.6 runs the command without a
+shell, captures the script's output in its own log, and drops a placeholder that
+has no value, so a movie arrives without the empty `{{series_id}}`. The script
+reads the media IDs from either argument shape, and ignores a trailing `2>&1`
+left over from older setups.
 
 ## Docker Mounts
 
