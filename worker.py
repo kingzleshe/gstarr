@@ -37,6 +37,7 @@ from gst_worker.connection_tests import test_connection
 from gst_worker.gemini import gemini_models
 from gst_worker.logs import clear_logs, configure_logging, read_log_snapshot
 from gst_worker.http import HTTPClient, HTTPTransport, JsonFileCache, MemoryCache
+from gst_worker.job import TranslationJob
 from gst_worker.queue import (
     JobQueue,
     queue_snapshot,
@@ -45,6 +46,7 @@ from gst_worker.queue import (
 )
 from gst_worker.console import ConsoleActions
 from gst_worker.queue_policy import configured_models
+from gst_worker.redaction import redact_secrets, settings_secrets
 from gst_worker.translation_attempt import DEFAULT_ATTEMPT
 from gst_worker.subtitles import scan_source_subtitles
 from gst_worker.runtime import RuntimeContext
@@ -129,7 +131,7 @@ def seed_app_config_from_settings(
 
 
 def process_job(
-    job: dict[str, Any],
+    job: TranslationJob,
     settings: dict[str, Any],
     cache: MemoryCache,
     http: HTTPClient,
@@ -162,7 +164,11 @@ def process_job(
         refresh_bazarr(job, http=http, bazarr_url=settings["bazarr_url"], api_key=settings["bazarr_api_key"])
     except Exception as exc:
         # The target subtitle is already written; Bazarr finds it on its next scan.
-        logging.warning("Bazarr refresh failed after translation; the subtitle was kept: %s: %s", type(exc).__name__, exc)
+        logging.warning(
+            "Bazarr refresh failed after translation; the subtitle was kept: %s: %s",
+            type(exc).__name__,
+            redact_secrets(str(exc), settings_secrets(settings)),
+        )
     return status
 
 

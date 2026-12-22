@@ -292,16 +292,6 @@ Movie.ja.srt -> Movie.zh.srt
 Movie.zh.srt -> Movie.en.srt
 ```
 
-## Documentation
-
-- [Architecture](docs/ARCHITECTURE.md)
-- [Bazarr integration](docs/BAZARR.md)
-- [Configuration](docs/CONFIGURATION.md)
-- [HTTP API](docs/API.md)
-- [Development](docs/DEVELOPMENT.md)
-- [Security](SECURITY.md)
-- [Contributing](CONTRIBUTING.md)
-
 ## Project Status
 
 This project is focused on one workflow: use gemini-srt-translator to translate

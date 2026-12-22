@@ -5,6 +5,8 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from .redaction import SECRET_SETTING_KEYS, redact_secrets
+
 
 DEFAULT_SOURCE_LANGUAGES = [{"code": "en", "language": "English", "enabled": True}]
 DEFAULT_TARGET_LANGUAGES = [{"code": "zh", "language": "Simplified Chinese", "enabled": True}]
@@ -23,7 +25,7 @@ GEMINI_LANGUAGE_NAMES = {
     "Chinese Traditional": "Traditional Chinese",
 }
 SECRET_MASK = "**********"
-SECRET_CONFIG_KEYS = ("bazarr_api_key", "gemini_api_key", "gemini_api_key2", "tmdb_api_key")
+SECRET_CONFIG_KEYS = SECRET_SETTING_KEYS
 GST_BOOL_CONFIG_KEYS = (
     "gst_paid_quota",
     "gst_skip_upgrade",
@@ -225,7 +227,7 @@ def supported_languages(http: Any, bazarr_url: str, api_key: str) -> list[dict[s
     try:
         raw = http.get_json(f"{bazarr_url}/api/system/languages", headers={"X-API-KEY": api_key})
     except Exception as exc:
-        logging.warning("Falling back to bundled language list: %s", exc)
+        logging.warning("Falling back to bundled language list: %s", redact_secrets(str(exc), [api_key]))
         raw = FALLBACK_LANGUAGES
 
     if not isinstance(raw, list):

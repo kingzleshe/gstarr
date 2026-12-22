@@ -3,11 +3,12 @@ from __future__ import annotations
 import json
 import logging
 import os
-import re
 import subprocess
 from pathlib import Path
 from typing import Any
 
+from .job import TranslationJob
+from .redaction import redact_secrets, settings_secrets
 from .subtitles import target_output_path
 
 
@@ -90,10 +91,6 @@ def _result_output_tail(result: subprocess.CompletedProcess[str]) -> str:
     if stderr:
         parts.append(f"stderr: {stderr[-GST_OUTPUT_TAIL_LENGTH:]}")
     return "\n".join(parts) or "<no output>"
-
-
-def _format_gst_failure(result: subprocess.CompletedProcess[str]) -> str:
-    return f"gst failed with exit {result.returncode}: {_result_output_tail(result)}"
 
 
 def _result_output(result: subprocess.CompletedProcess[str]) -> str:
@@ -200,7 +197,7 @@ def _int_setting(settings: dict[str, Any], key: str, env_key: str, default: int)
 class _TranslationFiles:
     """The gst work-file protocol, shared by execution and progress reporting."""
 
-    def __init__(self, job: dict[str, Any]) -> None:
+    def __init__(self, job: TranslationJob) -> None:
         self.source = Path(str(job["subtitle_path"]))
         self.output = Path(str(job.get("output_path") or target_output_path(
             str(self.source), str(job.get("target_code") or "zh"),
@@ -255,7 +252,7 @@ class _TranslationFiles:
         return "translated"
 
 
-def translation_progress(job: dict[str, Any]) -> dict[str, int]:
+def translation_progress(job: TranslationJob) -> dict[str, int]:
     """Read observable translation progress without exposing gst file conventions."""
     if not job.get("subtitle_path"):
         return {}
@@ -277,7 +274,7 @@ def translation_environment(settings: dict[str, Any], base_env: dict[str, str] |
     return env
 
 
-def run_translation(job: dict[str, Any], description: str, settings: dict[str, Any]) -> str:
+def run_translation(job: TranslationJob, description: str, settings: dict[str, Any]) -> str:
     files = _TranslationFiles(job)
     input_srt = str(files.source)
     output_srt = str(files.output)
@@ -316,11 +313,7 @@ def run_translation(job: dict[str, Any], description: str, settings: dict[str, A
             break
         result_output = _result_output(result)
         # Sanitize before retaining diagnostics in queue files or worker logs.
-        for key, value in translation_environment(settings).items():
-            if key.upper().endswith("API_KEY") or key.upper().endswith("API_KEY2"):
-                if value:
-                    result_output = result_output.replace(value, "[REDACTED]")
-        result_output = re.sub(r"AIza[A-Za-z0-9_-]+", "[REDACTED]", result_output)
+        result_output = redact_secrets(result_output, settings_secrets(settings))
         # Format from sanitized output rather than leaking the original streams.
         failure = f"gst failed with exit {result.returncode}: {result_output[-GST_OUTPUT_TAIL_LENGTH:]}"
         if _is_daily_quota_error(result_output):
@@ -377,5 +370,6 @@ def run_translation(job: dict[str, Any], description: str, settings: dict[str, A
             continue
         break
     if result.returncode != 0:
-        raise RuntimeError(_format_gst_failure(result))
+        sanitized_output = redact_secrets(_result_output(result), settings_secrets(settings))
+        raise RuntimeError(f"gst failed with exit {result.returncode}: {sanitized_output[-GST_OUTPUT_TAIL_LENGTH:]}")
     return files.publish()

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .config import enabled_target_languages
+from .job import TranslationJob
 from .subtitles import target_output_path
 from .translation import DailyQuotaExceededError, ProviderUnavailableError, UnusableOutputError
 from .translation_attempt import DEFAULT_ATTEMPT
@@ -26,7 +27,7 @@ from .queue_policy import (
 QUEUE_STATES = ("pending", "processing", "deferred", "done", "failed")
 
 
-def _write_job(path: Path, job: dict[str, Any]) -> None:
+def _write_job(path: Path, job: TranslationJob | dict[str, Any]) -> None:
     temporary = path.with_name(f".{path.stem}.tmp")
     temporary.write_text(json.dumps(job, ensure_ascii=False), encoding="utf-8")
     temporary.replace(path)
@@ -50,7 +51,7 @@ def _short_reason(exc: Exception) -> str:
     return " ".join(reason.split())[:240]
 
 
-def _reset_retry(job: dict[str, Any]) -> None:
+def _reset_retry(job: TranslationJob | dict[str, Any]) -> None:
     for key in (
         "provider_retry_count", "content_retry_count", "content_tried_models",
         "retry_at", "deferred_reason", "last_error", "use_fallback_model",
@@ -118,7 +119,7 @@ def reject_daily_quota(queue_dir: str) -> None:
         raise ValueError("Daily Gemini quota exhausted; new jobs and retries are disabled until the quota pause expires.")
 
 
-def should_skip_job(job: dict[str, Any]) -> bool:
+def should_skip_job(job: TranslationJob) -> bool:
     provider = str(job.get("provider", "")).lower()
     language = str(job.get("source_code") or job.get("language") or "").split(":", 1)[0].lower()
     subtitle_path = str(job.get("subtitle_path", ""))
@@ -182,7 +183,7 @@ def delete_queue_job(queue_dir: str, state: str, job_id: str) -> bool:
 
 def enqueue_translation_jobs(
     queue_dir: str,
-    base_job: dict[str, Any],
+    base_job: TranslationJob,
     targets: list[dict[str, Any]],
 ) -> list[str]:
     reject_daily_quota(queue_dir)
@@ -358,7 +359,7 @@ class JobQueue:
 
     def process_once(
         self,
-        execute: Callable[[dict[str, Any], Callable[[str], None]], str],
+        execute: Callable[[TranslationJob, Callable[[str], None]], str],
         *,
         settle_seconds: int = 0,
         now: float | None = None,

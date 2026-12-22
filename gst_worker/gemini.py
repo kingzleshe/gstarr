@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 
 from .http import HTTPClient
+from .redaction import redact_secrets
 
 
 GEMINI_MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models"
@@ -32,8 +33,8 @@ def gemini_models(http: HTTPClient, settings: dict[str, str]) -> list[dict[str, 
         return fallback_gemini_models()
     try:
         response = http.get_json(GEMINI_MODELS_URL, params={"key": api_key})
-    except Exception:
-        logging.warning("Falling back to bundled Gemini model list", exc_info=True)
+    except Exception as exc:
+        logging.warning("Falling back to bundled Gemini model list: %s", redact_secrets(str(exc), [api_key]))
         return fallback_gemini_models()
 
     items: list[dict[str, str]] = []

@@ -5,6 +5,7 @@ import re
 from typing import Any
 
 from .http import HTTPClient, MemoryCache, cached_get_json, first_data
+from .redaction import redact_secrets
 
 
 TMDB_BASE_URL = "https://api.themoviedb.org/3"
@@ -70,8 +71,12 @@ def build_tmdb_description(
         if job.get("media_type") == "series":
             return build_series_description(job, bazarr, tmdb, bazarr_url, bazarr_api_key, tmdb_api_key, cache)
         return build_movie_description(job, bazarr, tmdb, bazarr_url, bazarr_api_key, tmdb_api_key, cache)
-    except Exception:
-        logging.exception("Failed to build TMDB description for %s", job.get("subtitle_path"))
+    except Exception as exc:
+        logging.warning(
+            "Failed to build TMDB description for %s: %s",
+            job.get("subtitle_path"),
+            redact_secrets(str(exc), [tmdb_api_key, bazarr_api_key]),
+        )
         return ""
 
 

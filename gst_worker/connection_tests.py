@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from .http import HTTPClient
+from .redaction import redact_secrets, settings_secrets
 from .tmdb import TMDB_BASE_URL
 
 
@@ -35,4 +36,4 @@ def test_connection(kind: str, settings: dict[str, str], http: HTTPClient) -> di
 
         return {"ok": False, "kind": kind, "message": "Unknown test target"}
     except Exception as exc:
-        return {"ok": False, "kind": kind, "message": str(exc)}
+        return {"ok": False, "kind": kind, "message": redact_secrets(str(exc), settings_secrets(settings))}
