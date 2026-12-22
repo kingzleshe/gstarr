@@ -357,5 +357,23 @@ class SecretRedactionTests(unittest.TestCase):
         self.assertNotIn("AIzaSyExampleToken123", "\n".join(captured.output))
 
 
+class DocumentationLinkTests(unittest.TestCase):
+    def test_markdown_relative_links_point_to_existing_files(self):
+        ignored = {".git", ".venv", ".uv-cache", ".uv-python", "__pycache__", "state", "queue", "dist", "build"}
+        for path in ROOT.rglob("*.md"):
+            relative_dir = path.relative_to(ROOT).parts[:-1]
+            if any(part in ignored for part in relative_dir):
+                continue
+            text = path.read_text(encoding="utf-8")
+            for target in re.findall(r"\]\(([^)]+)\)", text):
+                if target.startswith(("http://", "https://", "#", "mailto:")):
+                    continue
+                linked = target.split("#", 1)[0]
+                if not linked:
+                    continue
+                with self.subTest(document=str(path.relative_to(ROOT)), target=target):
+                    self.assertTrue((path.parent / linked).exists())
+
+
 if __name__ == "__main__":
     unittest.main()

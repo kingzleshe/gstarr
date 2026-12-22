@@ -260,8 +260,6 @@ The enqueue script intentionally accepts only:
 - source subtitle language: one of the configured source languages
 - missing target output files, for example no existing `.zh.srt`
 
-See [docs/BAZARR.md](docs/BAZARR.md) for detailed setup notes.
-
 ## Languages
 
 The default source is English and the default target is Simplified Chinese:

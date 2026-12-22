@@ -1,4 +1,4 @@
-// Thin client for the worker's own HTTP API (docs/API.md).
+// Thin client for the worker's own HTTP API.
 
 export async function api(path, { method = "GET", body, headers = {} } = {}) {
   const init = { method, headers: { ...headers } };
