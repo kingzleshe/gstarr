@@ -5,14 +5,6 @@ import { h, icon, pairPill } from "./ui.js";
 
 export const QUEUE_STATES = ["pending", "processing", "deferred", "done", "failed"];
 
-export const STATE_LABELS = {
-  pending: "Pending",
-  processing: "Translating",
-  deferred: "Deferred",
-  done: "Done",
-  failed: "Failed",
-};
-
 /** The model the queue chose for this attempt, labelled with its configured role. */
 function modelFact(job) {
   const model = job.gst_model;

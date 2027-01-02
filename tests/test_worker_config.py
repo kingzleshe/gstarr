@@ -1,25 +1,16 @@
 import json
 import io
-import os
 import tempfile
-import time
 import unittest
 import zipfile
 from pathlib import Path
-from unittest.mock import patch
 
 import worker
 from gst_worker import (
     backups as gst_backups,
-    bazarr as gst_bazarr,
     config as gst_config,
-    connection_tests as gst_connection_tests,
-    gemini as gst_gemini,
-    http as gst_http,
-    logs as gst_logs,
     queue as gst_queue,
     subtitles as gst_subtitles,
-    tmdb as gst_tmdb,
     translation as gst_translation,
 )
 

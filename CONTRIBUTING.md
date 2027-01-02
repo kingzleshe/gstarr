@@ -20,6 +20,9 @@ python -m unittest discover -s tests -t . -v
 python -m py_compile worker.py
 ```
 
+To build and start the service from local source, run
+`docker compose up -d --build` from the repository root.
+
 ## Scope
 
 Good fits:

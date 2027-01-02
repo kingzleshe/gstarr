@@ -11,7 +11,6 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import worker
 from gst_worker import (
     config as gst_config,
     connection_tests as gst_connection_tests,
@@ -297,7 +296,6 @@ class SecretRedactionTests(unittest.TestCase):
         self.assert_no_secrets(output)
 
     def test_tmdb_failure_warning_redacts_keys(self):
-        settings = self.settings()
         http = FakeBoomHTTP(
             f"GET https://api.themoviedb.org/3/movie/1?api_key={OTHER_SECRETS[2]} "
             f"http://bazarr:6767?key={OTHER_SECRETS[0]}"

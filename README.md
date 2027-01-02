@@ -3,10 +3,6 @@
 Gemini subtitle translation for Bazarr: a small Docker sidecar that turns
 extracted SRT files into gemini-srt-translator jobs.
 
-The name is GST (Gemini SRT Translator) plus the *arr suffix. The project was
-previously called `gemini-srt-translator-bazarr`; see
-[Upgrading from the old name](#upgrading-from-the-old-name).
-
 The worker is designed for media servers where Bazarr can already extract or
 index source subtitles, but the final translated subtitles still need to be
 created automatically. It listens for Bazarr post-processing events, exposes a
@@ -21,24 +17,18 @@ the matching item again.
   languages.
 - Web console for status, wanted items, local scans, queue management, settings,
   system backups, and logs.
-- Settings page shows configured secrets as `**********` and provides API-key
-  test buttons for Bazarr, Gemini, and TMDB.
-- gemini-srt-translator options are configurable in the web console, including
-  model selection from a dropdown, batch size, quota mode, logs, token reports,
-  and model tuning parameters.
+- Configure models, batch size, quota, and logging in the web console.
 - Multi-source and multi-target output support, for example `en -> zh`,
   `ja -> zh`, `zh -> en`.
 - Single-worker queue so Gemini quota is not consumed by uncontrolled parallel
   jobs.
 - New jobs wait for a configurable settle window, default 10 minutes, so Bazarr
   can finish extracting other embedded subtitles before translation starts.
-- Logs page can clear the worker log from the console.
 - Optional TMDB context for better movie, show, and episode descriptions.
 - Bazarr refresh after successful translation with per-series/per-movie scan
   when IDs are available.
 - Docker-first deployment. No Python packages are installed into the Bazarr
   container.
-- The web console listens on `6789` inside and outside the container.
 - Small default image: FFmpeg is optional and disabled by default because Bazarr
   performs subtitle extraction.
 
@@ -127,30 +117,13 @@ this container to the same Docker network as Bazarr, for example with
 `--network <bazarr-network>`. Otherwise set `BAZARR_URL` to a LAN URL such as
 `http://192.168.1.10:6767`.
 
-### Upgrading from the old name
-
-Images are published to `ghcr.io/kingzleshe/gstarr`; the old image name no
-longer receives updates. The old container uses the same port and queue, so
-remove it before starting the new one:
-
-```bash
-docker rm -f gemini-srt-translator-bazarr
-```
-
-The default state directory is now `/opt/docker/gstarr`. To keep existing
-settings, move the old directory there while the container is stopped, or keep
-using the old path through `WORKER_STATE_DIR` in `.env` (or the `/state` mount
-with `docker run`). If `.env` sets `GST_BAZARR_IMAGE`, point it at the new image.
-
-Backup archives created under the old name cannot be imported.
-
 ## Quick Start
 
-Clone or copy this project to the Docker host, for example:
+Clone the repository on the Docker host or use an existing checkout:
 
 ```bash
-sudo mkdir -p /opt/docker/gstarr
-cd /opt/docker/gstarr
+git clone https://github.com/kingzleshe/gstarr.git
+cd gstarr
 ```
 
 Create the environment file:
@@ -160,26 +133,7 @@ cp .env.example .env
 nano .env
 ```
 
-Set at least one Gemini API key. You can put it in `.env` before first start:
-
-```dotenv
-GEMINI_API_KEY=<gemini-api-key>
-```
-
-Or open the web console and fill these fields in Settings:
-
-- Bazarr URL
-- Bazarr API key
-- Gemini API key 1
-- Gemini API key 2
-- TMDB API key
-
-Secret values are stored in `/state/config.json` and are not returned by the
-public settings API.
-
-gemini-srt-translator settings such as model, batch size, paid quota mode,
-progress/thought logs, token reports, and model tuning options are also stored in
-`/state/config.json`.
+Set at least one Gemini API key in `.env` or in the web console after startup.
 
 Create the shared post-processing directory and install the enqueue script:
 
@@ -196,14 +150,8 @@ docker compose pull
 docker compose up -d
 ```
 
-For a local source build instead of the published GHCR image, run
-`docker compose up -d --build`.
-
-Open the console:
-
-```text
-http://<docker-host>:6789/
-```
+Open `http://<docker-host>:6789/` and configure Bazarr, Gemini, and optional
+TMDB credentials in Settings.
 
 ## Configuration Storage and Backup
 
@@ -233,12 +181,12 @@ the System page. Import restores `/state/config.json` and
 `/bazarr-postprocess/targets.json`, creates a `pre-import` backup first, and
 does not restore queue files, logs, or caches.
 
-Also back up `.env` separately because it is Docker deployment configuration and
+From the Compose project directory, also back up `.env` separately because it is Docker deployment configuration and
 is not mounted inside the worker container:
 
 ```bash
 tar -czf gstarr-backup.tgz \
-  /opt/docker/gstarr/.env \
+  .env \
   /opt/docker/gstarr/config.json \
   /opt/docker/bazarr/postprocess/targets.json
 ```
@@ -262,25 +210,8 @@ The enqueue script intentionally accepts only:
 
 ## Languages
 
-The default source is English and the default target is Simplified Chinese:
-
-```json
-{
-  "source_languages": [
-    {"code": "en", "language": "English", "enabled": true}
-  ],
-  "target_languages": [
-    {"code": "zh", "language": "Simplified Chinese", "enabled": true}
-  ]
-}
-```
-
-Use the web console settings page to choose source and target languages from
-Bazarr's supported language list. Each language has:
-
-- `code`: filename language code, such as `zh`, `ja`, `ko`, `es`.
-- `language`: value passed to `gst translate -l`, such as `Japanese`.
-- `enabled`: `true` or `false`.
+Choose source and target languages in Settings from the languages supported by
+Bazarr. The default is English (`en`) to Simplified Chinese (`zh`).
 
 Example output:
 
@@ -289,13 +220,6 @@ Movie.en.srt -> Movie.zh.srt
 Movie.ja.srt -> Movie.zh.srt
 Movie.zh.srt -> Movie.en.srt
 ```
-
-## Project Status
-
-This project is focused on one workflow: use gemini-srt-translator to translate
-SRT files that Bazarr can already see or extract. It is not a full
-subtitle provider replacement and it does not install anything inside the Bazarr
-image.
 
 ## License
 

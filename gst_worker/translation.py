@@ -82,17 +82,6 @@ def build_gst_command(
     return command
 
 
-def _result_output_tail(result: subprocess.CompletedProcess[str]) -> str:
-    stdout = str(getattr(result, "stdout", "") or "")
-    stderr = str(getattr(result, "stderr", "") or "")
-    parts = []
-    if stdout:
-        parts.append(f"stdout: {stdout[-GST_OUTPUT_TAIL_LENGTH:]}")
-    if stderr:
-        parts.append(f"stderr: {stderr[-GST_OUTPUT_TAIL_LENGTH:]}")
-    return "\n".join(parts) or "<no output>"
-
-
 def _result_output(result: subprocess.CompletedProcess[str]) -> str:
     return "\n".join(
         part

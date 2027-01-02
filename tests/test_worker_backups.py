@@ -6,39 +6,8 @@ import time
 import unittest
 import zipfile
 from pathlib import Path
-from unittest.mock import patch
 
-import worker
-from gst_worker import (
-    backups as gst_backups,
-    bazarr as gst_bazarr,
-    config as gst_config,
-    connection_tests as gst_connection_tests,
-    gemini as gst_gemini,
-    http as gst_http,
-    logs as gst_logs,
-    queue as gst_queue,
-    subtitles as gst_subtitles,
-    tmdb as gst_tmdb,
-    translation as gst_translation,
-)
-
-
-class FakeHTTP:
-    def __init__(self, responses=None):
-        self.responses = responses or {}
-        self.calls = []
-
-    def get_json(self, url, params=None, headers=None):
-        self.calls.append(("GET", url, params or {}, headers or {}))
-        key = (url, tuple(sorted((params or {}).items())))
-        return self.responses[key]
-
-    def request_json(self, method, url, params=None, headers=None):
-        self.calls.append((method, url, params or {}, headers or {}))
-        return {"ok": True}
-
-
+from gst_worker import backups as gst_backups
 
 
 class TestWorkerBackupsTests(unittest.TestCase):

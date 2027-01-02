@@ -359,7 +359,7 @@ class ConsoleHandler(BaseHTTPRequestHandler):
 
             body = read_json_body(self)
             if parsed.path == "/api/settings":
-                saved = save_app_config(self.ctx["config_path"], body, self.ctx["postprocess_targets_path"])
+                save_app_config(self.ctx["config_path"], body, self.ctx["postprocess_targets_path"])
                 settings = load_settings(self.ctx["config_path"])
                 self.ctx["settings"] = settings
                 if self.ctx.get("worker") is not None:
